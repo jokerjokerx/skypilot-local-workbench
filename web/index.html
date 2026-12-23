@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="skypilot-session" content="__SKYPILOT_SESSION__">
+  <title>桌面工作台 · SkyPilot</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/local-text.css">
+  <link rel="stylesheet" href="/task-palette.css">
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/desktop-nav.mjs"></script>
+  <script type="module" src="/desktop-launch.mjs"></script>
+  <script type="module" src="/local-text.mjs"></script>
+  <script type="module" src="/task-palette.mjs"></script>
+  <script type="module" src="/local-files.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">跳到桌面工作台</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#desk-tools" aria-label="SkyPilot，返回工具目录" title="返回工具目录，保留本次工作">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>SkyPilot<small><span class="wide-label">工具</span>目录</small></span>
+      </a>
+      <div class="topbar-actions">
+        <span class="local-indicator"><i aria-hidden="true"></i> 本机运行</span>
+        <button type="button" id="task-palette-button" class="button button-secondary" aria-haspopup="dialog" aria-controls="task-palette" aria-keyshortcuts="Control+k Meta+k" hidden>任务面板 <kbd aria-hidden="true">Ctrl+K</kbd></button>
+        <button type="button" class="button button-stop" id="stop" title="停止本机服务任务、清空当前页并通知同浏览器配置的可通信标签" aria-keyshortcuts="Escape">停止并清空</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell" id="workspace">
+    <noscript><p class="notice">浏览器未启用 JavaScript，工作台里的交互工具不会运行。<a href="/guide" target="_blank" rel="noopener noreferrer">入门指南和本机运行检查仍可使用（新标签页）</a>。</p></noscript>
+    <section class="intro" aria-labelledby="intro-title">
+      <div>
+        <p class="eyebrow">Linux · 本机助手</p>
+        <h1 id="intro-title">今天要做什么？</h1>
+        <p class="lede">查找文件、处理文本、打开常用应用、查看窗口，或核对工作簿。只处理你选定的内容。</p>
+      </div>
+      <a href="#local-scope" class="text-link">查看数据范围 <span aria-hidden="true">↘</span></a>
+    </section>
+
+    <nav class="task-hub" id="desk-tools" tabindex="-1" aria-label="桌面工具">
+      <a href="#local-files"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2H18a1 1 0 0 1 1 1v2M3 8v8.5A1.5 1.5 0 0 0 4.5 18h4"/><circle cx="14" cy="15" r="3.2"/><path d="m16.4 17.4 3 3"/></svg><strong>查找文件</strong><small>选目录、预览、查重</small></a>
+      <a href="#local-text"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h14M4 10h9M4 14h6M15 13h5M17.5 13v7"/></svg><strong>处理文本</strong><small>去重、清理、统计、比较</small></a>
+      <a href="#desktop-apps"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 17h6m-3-3 3 3-3 3"/></svg><strong>打开应用</strong><small>文件管理器、编辑器等</small></a>
+      <a href="#window-preview"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="M3 9h18m-14-2.5h.1m2 0h.1"/></svg><strong>查看窗口</strong><small>只预览你选择的窗口</small></a>
+      <a href="#stock-workbench"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 10v10"/></svg><strong>库存核对</strong><small>按仓库预览和另存</small></a>
+      <a href="#stock-compare"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="7" height="11" rx="1.4"/><rect x="14" y="9" width="7" height="11" rx="1.4"/><path d="M14 4h3.5l2 2m-9 14H6.5l-2-2"/></svg><strong>比对工作簿</strong><small>两份库存表找差异</small></a>
+    </nav>
+    <p class="subtle"><a href="/guide" target="_blank" rel="noopener noreferrer">入门指南与运行检查（新标签页）</a></p>
+    <details class="scope optional-tool" id="local-receipts">
+      <summary>本次操作</summary>
+      <div class="optional-body">
+        <p>只列出当前标签页最近 12 次有结果的操作，不记录文件名、路径或内容。刷新、关闭标签或全局停止会清空。</p>
+        <p data-receipt-empty>本次还没有操作结果。</p>
+        <ol aria-label="本次操作结果，最新在前" data-receipt-rows></ol>
+      </div>
+    </details>
+    <details class="scope optional-tool" id="local-files">
+      <summary aria-describedby="local-files-palette-help">查找本机文件</summary>
+      <div class="optional-body">
+        <p class="subtle" id="local-files-palette-help" hidden></p>
+        <p>先选一个文件夹或几份文件，再按名称、相对路径、类型、修改日期筛选。不会查找你未选择的位置。浏览器可能把选目录写成“上传”，此处不会上传文件。</p>
+        <div class="optional-actions">
+          <button class="button button-secondary" type="button" data-local-pick-dir>选择文件夹</button>
+          <button class="button button-secondary" type="button" data-local-pick-list>选择文件</button>
+          <button class="button button-secondary" type="button" data-local-clear disabled>清空文件范围</button>
+        </div>
+        <input type="file" data-local-dir webkitdirectory multiple hidden>
+        <input type="file" data-local-list multiple hidden>
+        <p class="subtle" data-local-support hidden>此浏览器不支持选文件夹，可选择多份文件。</p>
+        <div class="local-file-filters">
+          <label class="field-label">文件名、路径或扩展名<input type="text" maxlength="180" autocomplete="off" spellcheck="false" data-local-search disabled></label>
+          <label class="field-label">类型<select data-local-kind disabled>
+            <option value="">全部文件</option><option value="text">可预览文本</option><option value="image">PNG / JPEG 图片</option><option value="video">MP4 / WebM 视频属性</option><option value="other">其他文件</option>
+          </select></label>
+          <label class="field-label">修改日期从<input type="date" data-local-from disabled></label>
+          <label class="field-label">修改日期到<input type="date" data-local-to disabled></label>
+          <label class="field-label">文件大小<select data-local-size-band disabled>
+            <option value="">全部大小</option><option value="zero">空文件（0 字节）</option><option value="small">大于 0、小于 1 MiB</option><option value="medium">1 MiB 至不足 100 MiB</option><option value="large">100 MiB 及以上</option>
+          </select></label>
+          <label class="field-label">结果顺序<select data-local-order disabled>
+            <option value="">按路径</option><option value="size">大文件优先</option><option value="recent">最近修改优先</option>
+          </select></label>
+        </div>
+        <button class="button button-secondary" type="button" data-local-reset-filters hidden disabled>重置筛选与排序，保留所选文件</button>
+        <p class="subtle" role="status" aria-live="polite" data-local-status>未选择文件或文件夹。</p>
+        <section class="local-file-overview" aria-label="当前筛选结果的容量概览" data-local-overview hidden>
+          <button class="button button-secondary" type="button" aria-expanded="false" aria-controls="file-capacity-body" data-local-overview-toggle>容量概览 · <span data-local-overview-head></span></button>
+          <div id="file-capacity-body" data-local-overview-body hidden>
+          <p class="subtle">统计全部匹配项，不限当前页。不读取正文；摘要不含文件名、路径或搜索词。</p>
+          <label class="field-label">可复制的分类摘要<textarea data-local-overview-report rows="5" readonly spellcheck="false"></textarea></label>
+          <button class="button button-secondary" type="button" data-local-select-report>选中摘要后手动复制</button>
+          </div>
+        </section>
+        <section data-local-manifest hidden aria-label="交接文件清单">
+          <button class="button button-secondary" type="button" data-local-manifest-open aria-expanded="false" aria-controls="local-manifest-review">预览交接文件清单</button>
+          <div id="local-manifest-review" data-local-manifest-review hidden>
+            <h3 tabindex="-1" data-local-manifest-heading>核对将要下载的清单</h3>
+            <p class="subtle">清单包含当前全部匹配项的名称或相对路径和字节数，不含文件内容。分享前请核对名称；清单不是文件备份，也不能证明内容一致。直接选择多个文件时只有文件名，同名项会分别保留。</p>
+            <p class="subtle" role="status" data-local-manifest-range></p>
+            <ol class="local-manifest-rows" aria-label="本页清单条目" data-local-manifest-rows></ol>
+            <div class="optional-actions" data-local-manifest-pages hidden>
+              <button class="button button-secondary" type="button" data-local-manifest-prev>上一页清单</button>
+              <button class="button button-secondary" type="button" data-local-manifest-next>下一页清单</button>
+            </div>
+            <div class="optional-actions">
+              <button class="button button-primary" type="button" data-local-manifest-confirm>确认下载 JSON 清单</button>
+              <button class="button button-secondary" type="button" data-local-manifest-cancel>取消清单</button>
+            </div>
+          </div>
+          <p class="subtle" role="status" data-local-manifest-note></p>
+        </section>
+        <ul id="local-file-choices" class="local-file-results" aria-label="本机文件搜索结果" data-local-results></ul>
+        <div class="optional-actions local-file-navigation" aria-label="文件结果分页" data-local-navigation hidden>
+          <button class="button button-secondary" type="button" data-local-prev>上一页</button>
+          <span data-local-page></span>
+          <button class="button button-secondary" type="button" data-local-next>下一页</button>
+        </div>
+        <section class="local-file-output" data-local-output hidden aria-label="本机文件预览">
+          <h3 id="local-file-preview-title" tabindex="-1" data-local-title></h3>
+          <a class="local-file-jump" href="#local-file-choices" data-local-back-to-choice hidden>返回刚才的文件</a>
+          <p class="subtle" role="status" aria-live="polite" data-local-info></p>
+          <div data-local-view></div>
+          <div class="optional-actions">
+            <button class="button button-secondary" type="button" data-local-send hidden disabled>送到文本工具（原文 A）</button>
+            <button class="button button-secondary" type="button" data-local-send-b aria-describedby="local-file-pair-help" hidden disabled>送到对照 B</button>
+          </div>
+          <p class="subtle" id="local-file-pair-help" data-local-pair-help hidden>比较两份文稿：先送入 A，手动选择比较方式，再预览第二份并送入 B。已有内容不会被覆盖。</p>
+          <p class="subtle" role="status" aria-atomic="true" data-local-handoff-status></p>
+        </section>
+        <section class="local-duplicate-review" aria-label="完全重复文件">
+          <h3>查找完全重复的文件</h3>
+          <p class="subtle">检查整个当前所选范围，不受上方筛选限制。仅在点击后读取同大小的文件；不移动、删除或上传文件。最多读 200 个、单个 16 MiB、合计 96 MiB。</p>
+          <div class="optional-actions">
+            <button class="button button-secondary" type="button" data-local-duplicates-run disabled>检查完全重复</button>
+            <button class="button button-secondary" type="button" data-local-duplicates-cancel disabled>取消检查</button>
+          </div>
+          <p class="subtle" role="status" aria-live="polite" data-local-duplicates-status></p>
+          <ol class="local-duplicate-groups" aria-label="确认重复的文件组" data-local-duplicates-results></ol>
+        </section>
+        <p class="subtle">最多查找 5,000 个文件。搜索只看文件信息，不搜文件正文。点一个结果才会读取其内容：UTF-8 文本最多 64 KiB，静态 PNG/JPEG 不超过 4 MiB、单边不超过 4,096 像素且总计不超过 800 万像素。其他图片格式只查找，不预览。不修改原文件。关闭此面板会清空所选文件。</p>
+      </div>
+    </details>
+    <details class="scope optional-tool local-text" id="local-text">
+  <summary aria-describedby="local-text-palette-help">文本工具：整理、统计和比较</summary>
+  <div class="optional-body">
+        <p class="subtle" id="local-text-palette-help" hidden></p>
+    <p id="local-text-help">在这里手动粘贴文本，或从文件预览送入一份完整文本。不读取剪贴板、不联网、不自动保存。编辑框中的换行统一为 LF。每栏最多 50,000 个 UTF-16 单元；关闭此面板或点击全局“停止并清空”会清空。已经复制的结果仍在系统剪贴板里；已交给浏览器的下载不能撤回。</p>
+    <label class="field-label" for="local-text-mode">处理方式</label>
+    <select id="local-text-mode" aria-describedby="local-text-rule">
+      <option value="unique">去掉完全重复的行</option>
+      <option value="tidy">清理行首尾空白和空行</option>
+      <option value="tidyunique">整理空白并去重</option>
+      <option value="count">统计字符、行及空白行</option>
+      <option value="compare">比较行的出现次数（忽略顺序）</option>
+      <option value="ordered">逐行比较顺序与内容</option>
+      <option value="jsonformat">排版 JSON（保留原值）</option>
+    </select>
+    <div class="local-text-inputs">
+      <div>
+        <label class="field-label" for="local-text-a">原文 A</label>
+        <textarea id="local-text-a" rows="5" spellcheck="false" autocomplete="off" aria-describedby="local-text-help" placeholder="在这里粘贴笔记、清单或其他文本"></textarea>
+      </div>
+      <div id="local-text-b-wrap" hidden>
+        <label class="field-label" for="local-text-b">对照 B</label>
+        <textarea id="local-text-b" rows="5" spellcheck="false" autocomplete="off" aria-describedby="local-text-help" placeholder="在这里粘贴另一份文本"></textarea>
+      </div>
+    </div>
+    <p class="subtle" id="local-text-rule"></p>
+    <div class="optional-actions">
+      <button type="button" class="button button-primary" id="local-text-run">处理文本</button>
+      <button type="button" class="button button-secondary" id="local-text-clear">清空文本</button>
+    </div>
+    <p class="subtle" id="local-text-status" role="status" aria-atomic="true">等待输入。</p>
+    <div id="local-text-result" hidden>
+      <label class="field-label" for="local-text-output">结果</label>
+      <textarea id="local-text-output" readonly rows="6" spellcheck="false" autocomplete="off"></textarea>
+      <button type="button" class="button button-secondary" id="local-text-copy" disabled>复制结果</button>
+      <button type="button" class="button button-secondary" id="local-text-export" aria-expanded="false" aria-controls="local-text-export-review" hidden disabled>下载 TXT 副本…</button>
+      <div id="local-text-export-review" hidden>
+        <p class="subtle" id="local-text-export-note">仅下载上方当前结果，UTF-8 文本，建议文件名 skypilot-text-result.txt。浏览器决定保存位置，不改动原文件。</p>
+        <button type="button" class="button button-primary" id="local-text-export-confirm" aria-describedby="local-text-export-note">确认下载 TXT</button>
+        <button type="button" class="button button-secondary" id="local-text-export-cancel">取消下载</button>
+      </div>
+      <p class="subtle" id="local-text-export-status" role="status" aria-atomic="true"></p>
+    </div>
+  </div>
+</details>
+    <details class="scope optional-tool" id="desktop-apps">
+      <summary>打开常用桌面应用</summary>
+      <div class="optional-body">
+        <p>只请求打开列出的应用，不向应用输入内容。用普通账户在本机 Linux 图形会话运行 <code>./run-skypilot --desktop</code> 才会启用。</p>
+        <div class="optional-actions">
+          <button class="button button-secondary" id="desktop-apps-check" type="button">检查可用应用</button>
+          <div class="optional-actions" id="desktop-apps-list"></div>
+        </div>
+        <p id="desktop-apps-status" class="subtle" role="status" aria-live="polite">尚未检查本机应用。</p>
+      </div>
+    </details>
+    <details class="scope optional-tool" id="window-preview">
+      <summary>查看你选择的窗口</summary>
+      <div class="optional-body">
+        <p>由浏览器询问共享范围。请选择一个窗口，不选整个屏幕；仅在此页显示，不下载或上传画面。</p>
+        <div class="optional-actions">
+          <button class="button button-secondary" id="window-preview-start" type="button" disabled>选择窗口</button>
+          <button class="button button-secondary" id="window-preview-stop" type="button" disabled>停止窗口预览</button>
+        </div>
+        <p id="window-preview-status" class="subtle" role="status" aria-live="polite">窗口预览尚未启用。</p>
+        <video id="window-preview-video" class="window-video" aria-label="你选择的本机窗口预览" hidden muted playsinline disablepictureinpicture disableremoteplayback></video>
+      </div>
+    </details>
+    <details class="scope optional-tool" id="stock-workbench">
+      <summary>核对一份工作簿</summary>
+      <div class="inventory-content">
+        <p class="subtle">按仓库核对、筛选与另存，不改原文件。</p>
+    <section class="card task-entry" aria-labelledby="task-title">
+      <form id="task-form" autocomplete="off">
+        <div>
+          <label class="field-label" id="task-title" for="task-text">用一句话选库存任务</label>
+          <p class="subtle" id="task-help">只在本机识别常用写法，如「看看深圳仓」或「重新预览全部仓库」。另存仍需确认。</p>
+        </div>
+        <div class="task-controls">
+          <input type="text" id="task-text" maxlength="180" spellcheck="false" autocomplete="off"
+                 placeholder="如：把这个表的深圳库存另存一份" aria-describedby="task-help" disabled>
+          <button class="button button-secondary" id="task-submit" type="submit" disabled>识别并继续</button>
+        </div>
+        <p class="task-feedback subtle" id="task-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="card setup" aria-labelledby="setup-title">
+        <div class="card-head">
+          <p class="eyebrow">输入</p>
+          <h2 id="setup-title">选择工作簿</h2>
+        </div>
+        <form id="workbook-form" autocomplete="off">
+          <label for="workbook" class="field-label">本机 .xlsx 文件</label>
+          <input id="workbook" name="workbook" type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="file-help">
+          <p class="field-help" id="file-help">只将你选定的无宏 .xlsx 交给本机工作台。最多 16 MiB，首行须含「仓库、商品、单位、数量」。</p>
+          <div class="divider"></div>
+          <label class="field-label" for="sheet">工作表</label>
+          <select id="sheet" disabled><option value="">先选择工作簿</option></select>
+          <label class="field-label" for="warehouse">仓库</label>
+          <input id="warehouse" maxlength="180" type="text" list="warehouse-options" placeholder="留空查看全部仓库" aria-describedby="warehouse-help" disabled>
+          <datalist id="warehouse-options"></datalist>
+          <p class="field-help" id="warehouse-help">可选或输入仓库全名；留空表示全部。</p>
+          <button class="button button-primary preview-button" type="submit" id="run-preview" disabled>预览库存</button>
+        </form>
+        <section class="inline-state" role="status" aria-live="polite" aria-atomic="true">
+          <span class="state-dot" aria-hidden="true"></span>
+          <span id="status">等待选择文件。</span>
+        </section>
+      </section>
+
+      <section class="card result" id="result" aria-labelledby="result-title" aria-busy="false">
+        <div class="card-head result-head">
+          <div><p class="eyebrow">结果</p><h2 id="result-title">库存预览</h2></div>
+          <button class="button button-secondary" id="open-review" type="button" disabled>检查导出范围</button>
+        </div>
+        <div class="empty-state" id="empty">
+          <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+            <rect x="8" y="8" width="32" height="32" rx="7"></rect>
+            <path d="M8 18h32M18 18v22m10-16h6m-6 8h6M13 13h1m4 0h1"></path>
+          </svg>
+          <h3 id="empty-title">还没有预览</h3>
+          <p id="empty-hint">打开工作簿后，选定工作表和仓库，再点击“预览库存”。</p>
+        </div>
+        <div id="preview" hidden>
+          <p id="preview-scope" class="preview-scope"></p>
+          <dl class="stat-grid" aria-label="预览摘要">
+            <div><dt>匹配行数</dt><dd id="row-count">0</dd></div>
+            <div><dt>数量无法判定</dt><dd id="unknown-count">0</dd></div>
+            <div><dt>计量单位</dt><dd id="unit-count">0</dd></div>
+          </dl>
+          <section class="summary-section" id="unit-section" aria-labelledby="units-title">
+            <h3 id="units-title">分单位合计</h3>
+            <p class="subtle">不同单位不相加；待核对的数量不计入合计。</p>
+            <ul class="unit-list" id="units"></ul>
+          </section>
+          <div class="notice" id="warnings" hidden>
+            <h3>核对提示</h3>
+            <ul id="warning-items"></ul>
+          </div>
+          <section class="table-section" aria-labelledby="rows-title">
+            <div class="table-head">
+              <h3 id="rows-title">库存明细</h3>
+              <p class="subtle" id="row-window"></p>
+            </div>
+            <p class="subtle" id="current-source-note">来源行和备注以本次打开的工作表为准。重新打开导出的副本时，上次的行号和异常原因请查看副本里的「来源行」「异常」两列。</p>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="库存明细表">
+              <table aria-describedby="current-source-note">
+                <thead><tr><th scope="col">来源行</th><th scope="col">仓库</th><th scope="col">商品</th><th scope="col">单位</th><th scope="col" class="quantity">数量</th><th scope="col">备注</th></tr></thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+
+
+<details class="scope optional-tool" id="folder-workbooks">
+  <summary>可选：从所选文件夹查找工作簿</summary>
+  <div class="optional-body">
+    <p>只查看所选文件夹提供的文件名和修改时间，不读取工作簿。有些浏览器把目录授权按钮写成“上传”，这一步不会上传目录。选中一份并点“用所选文件开始预览”后，才把该文件交给本机工作簿入口。</p>
+    <div class="optional-actions">
+      <button class="button button-secondary" type="button" data-folder-pick disabled>选择文件夹</button>
+      <button class="button button-secondary" type="button" data-folder-clear disabled>取消并清空</button>
+    </div>
+    <div class="folder-filters">
+      <label class="field-label">文件名包含 <input type="search" maxlength="120" data-folder-query disabled></label>
+      <label class="folder-yesterday"><input type="checkbox" data-folder-yesterday disabled> 仅昨天修改（浏览器本地日期）</label>
+    </div>
+    <p class="subtle" role="status" aria-live="polite" data-folder-status>未选择文件夹。</p>
+    <div class="folder-results" role="group" aria-label="工作簿结果，含完整相对路径" data-folder-results></div>
+    <button class="button button-primary" type="button" data-folder-accept disabled>用所选文件开始预览</button>
+  </div>
+</details>
+
+
+      </div>
+    </details>
+    <details class="scope optional-tool" id="stock-compare">
+      <summary>对比两份库存工作簿</summary>
+      <div class="optional-body">
+        <p>选择较早和较晚的两份普通 .xlsx。读取后为每份单独选表，只有点“开始比较”才会计算。仅在本机处理，不改原文件，也不提供从这里导出。</p>
+        <div class="compare-inputs">
+          <label class="field-label">较早一份 .xlsx <input type="file" data-compare-before accept=".xlsx"></label>
+          <label class="field-label">较晚一份 .xlsx <input type="file" data-compare-after accept=".xlsx"></label>
+        </div>
+        <div class="optional-actions">
+          <button class="button button-secondary" type="button" data-compare-read disabled>读取两份工作簿</button>
+          <button class="button button-secondary" type="button" data-compare-clear>清空此对比</button>
+        </div>
+        <div class="compare-inputs">
+          <label class="field-label">较早一份工作表 <select data-compare-sheet-before disabled><option value="">先读取两份文件</option></select></label>
+          <label class="field-label">较晚一份工作表 <select data-compare-sheet-after disabled><option value="">先读取两份文件</option></select></label>
+        </div>
+        <label class="field-label">两份共同筛选的仓库全名 <input type="text" maxlength="180" autocomplete="off" data-compare-warehouse disabled></label>
+        <p class="subtle">留空表示两边都查全部仓库。比较只按同名仓库、同名商品、同单位对齐；名称不猜测，单位不换算，未知不算零。</p>
+        <button class="button button-primary" type="button" data-compare-run disabled>开始比较</button>
+        <p class="subtle" role="status" aria-live="polite" data-compare-status>等待选择两份工作簿。</p>
+        <div data-compare-view hidden>
+          <p data-compare-scope></p>
+          <p data-compare-counts></p>
+          <label><input type="checkbox" data-compare-differences disabled> 隐藏未变化（保留数量变化、新增、移除和需复核）</label>
+          <p class="subtle" data-compare-filter-summary aria-live="polite"></p>
+          <ul class="subtle" data-compare-warnings></ul>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="库存比较结果">
+            <table>
+              <thead><tr><th scope="col">仓库 / 商品 / 单位</th><th scope="col">结果</th><th scope="col">较早数量和原表行</th><th scope="col">较晚数量和原表行</th><th scope="col">晚 − 早</th></tr></thead>
+              <tbody data-compare-items></tbody>
+            </table>
+          </div>
+          <div class="optional-actions" aria-label="对比分页">
+            <button class="button button-secondary" type="button" data-compare-prev disabled>上一页</button>
+            <span data-compare-page></span>
+            <button class="button button-secondary" type="button" data-compare-next disabled>下一页</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+
+
+    <details class="scope optional-tool" id="browser-practice">
+      <summary>可选：浏览器连接练习</summary>
+      <div class="optional-body">
+        <p>配套扩展要手动加载。这是专门的本机样例，不会读任意网站或替你点击页面。</p>
+        <div class="optional-actions">
+          <button class="button button-secondary" id="practice-start" type="button">启动本机练习</button>
+          <a class="button button-secondary" id="practice-open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>打开本机练习页</a>
+          <button class="button button-secondary" id="practice-copy" type="button" disabled>复制练习网址</button>
+          <button class="button button-secondary" id="practice-stop" type="button" disabled>结束练习</button>
+        </div>
+        <label class="practice-label">本机网址 <input id="practice-url" type="text" readonly autocomplete="off"></label>
+        <label class="practice-label">本次练习码 <input id="practice-pair" type="text" readonly autocomplete="off"></label>
+        <p id="practice-status" class="subtle" role="status" aria-live="polite">尚未启动。</p>
+      </div>
+    </details>
+
+    <details class="scope" id="local-scope">
+      <summary>运行位置与数据范围</summary>
+      <div>
+        <p>这是本机工作台。文件查找和文本处理留在浏览器；工作簿只发送到当前本机 SkyPilot 服务。打开应用需要单独启用，不接管其他程序。</p>
+        <p>切换文件、工作表或仓库会作废旧预览。点击“停止并清空”会请求本机服务取消待处理任务，以服务端回执为准；当前页清空，并通知同一浏览器配置内可通信的工作台标签清空草稿。其他浏览器、不同配置或隔离窗口的草稿需分别清空。普通 Esc 同样停止；输入法组合中或任务面板已打开时，Esc 不触发全局停止。已下载或复制的内容不会撤回。</p>
+      </div>
+    </details>
+  </main>
+
+  <dialog id="review" aria-labelledby="review-title" aria-describedby="review-help">
+    <div class="dialog-body">
+      <p class="eyebrow">下载前确认</p>
+      <h2 id="review-title">导出当前预览</h2>
+      <p class="subtle" id="review-help">下载的是新的筛选结果表，不是原工作簿备份。匹配的隐藏源行会导出为可见行；原文件不变。</p>
+      <dl id="review-summary" class="review-list"></dl>
+      <p id="review-status" class="dialog-status" role="status" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button class="button button-stop" id="stop-review" type="button">停止并清空</button>
+        <button class="button button-secondary" id="close-review" type="button" autofocus>返回</button>
+        <button class="button button-primary" id="confirm-export" type="button">确认并下载副本</button>
+      </div>
+    </div>
+  </dialog>
+  <script type="module" src="/preview-mount.js"></script>
+<dialog id="task-palette" aria-labelledby="task-palette-title" aria-describedby="task-palette-help">
+  <div class="palette-header">
+    <div>
+      <h2 id="task-palette-title">打开一个本机工具</h2>
+      <p class="subtle" id="task-palette-help">只跳到工具，不自动读取文件、处理文本或启动应用。</p>
+    </div>
+    <button type="button" id="task-palette-close" class="button button-secondary">关闭</button>
+  </div>
+  <label for="task-palette-query" class="field-label">工具或任务名称</label>
+  <input type="text" id="task-palette-query" role="combobox" aria-haspopup="listbox" aria-controls="task-palette-results"
+         aria-autocomplete="list" aria-expanded="false" aria-describedby="task-palette-help" maxlength="80"
+         placeholder="例如：JSON 排版、找大文件、比对两表" autocomplete="off" spellcheck="false">
+  <ul class="palette-results" id="task-palette-results" role="listbox" aria-label="可打开的本机工具" hidden></ul>
+  <p class="subtle palette-status" id="task-palette-status" role="status" aria-atomic="true"></p>
+  <p class="subtle palette-tips"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> 打开 · <kbd>↑</kbd> <kbd>↓</kbd> 选项 · <kbd>Enter</kbd> 跳转 · <kbd>Esc</kbd> 返回</p>
+</dialog>
+</body>
+</html>

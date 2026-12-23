@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <OfficeProject Condition="'$(OfficeProject)'=='' and Exists('../Office/SkyPilot.Daily.Office.csproj')">../Office/SkyPilot.Daily.Office.csproj</OfficeProject>
+    <OfficeProject Condition="'$(OfficeProject)'==''">../../skypilot-linux-daily/src/Office/SkyPilot.Daily.Office.csproj</OfficeProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(OfficeProject)"/>
+    <InternalsVisibleTo Include="SkyPilot.Daily.Compare.Tests"/>
+  </ItemGroup>
+</Project>

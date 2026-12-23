@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "SkyPilot · 当前练习页观察",
+  "version": "1.1.0",
+  "minimum_chrome_version": "106",
+  "description": "仅手动查看 SkyPilot 本次启动的本机练习页中的三个固定按钮状态。",
+  "permissions": ["activeTab", "scripting"],
+  "action": {"default_title": "观察本机 SkyPilot 练习页", "default_popup": "popup.html"},
+  "content_security_policy": {"extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'none'"}
+}

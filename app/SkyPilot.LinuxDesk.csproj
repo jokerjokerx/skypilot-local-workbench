@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SkyPilot.LinuxDesk</AssemblyName><Deterministic>true</Deterministic>
+    <Version>0.7.1</Version><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../src/Office/SkyPilot.Daily.Office.csproj" />
+    <ProjectReference Include="../src/Browser/SkyPilot.Daily.Browser.csproj" />
+    <ProjectReference Include="../src/Compare/SkyPilot.Daily.Compare.csproj" />
+    <Content Include="../web/index.html;../web/styles.css" Link="web/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../web/app.js;../web/window-preview.js;../web/preview-mount.js;../web/folder-workbooks.mjs;../web/stock-compare.mjs;../web/desktop-launch.mjs;../web/desktop-nav.mjs;../web/local-text.mjs;../web/local-text.css;../web/task-palette.mjs;../web/task-palette.css;../web/local-files.mjs;../web/local-receipts.mjs" Link="web/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,173 @@
+#!/bin/bash -p
+# One local session. The trusted bundle app owns the loopback socket; no ports, paths or
+# URLs are accepted from the caller. The browser obeys the user's OS default-app settings.
+set -u
+umask 077
+
+die(){ printf 'SkyPilot: %s\n' "$*" >&2; exit 1; }
+usage(){ printf 'Usage: %s [--no-open | --open | --desktop | --open-task {files,text,window,inventory,compare}]\n' "${0##*/}"; }
+mode=--no-open
+fragment=
+case $# in
+    0) ;;
+    1) case $1 in
+         --no-open|--open|--desktop) mode=$1 ;;
+         -h|--help) usage; exit 0 ;;
+         *) usage >&2; exit 2 ;;
+       esac ;;
+    2) [[ $1 == --open-task ]] || { usage >&2; exit 2; }
+       mode=--open-task
+       case $2 in
+           files) fragment='#local-files' ;;
+           text) fragment='#local-text' ;;
+           window) fragment='#window-preview' ;;
+           inventory) fragment='#stock-workbench' ;;
+           compare) fragment='#stock-compare' ;;
+           *) usage >&2; exit 2 ;;
+       esac ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+[[ $(/usr/bin/uname -s):$(/usr/bin/uname -m) == Linux:x86_64 ]] || die "This bundle requires x86-64 Linux with glibc."
+(( EUID != 0 )) || die "Use a regular Linux account, not sudo/root."
+
+self=${BASH_SOURCE[0]}
+[[ ! -L "$self" ]] || die 'Use the launcher in the extracted folder, not a symbolic link.'
+folder=$(CDPATH= cd -P -- "$(/usr/bin/dirname -- "$self")" && pwd -P) || die 'Cannot locate the extracted folder.'
+app="$folder/app/SkyPilot.LinuxDesk"
+[[ ! -L "$folder/app" && ! -L "$app" && -f "$app" && -x "$app" ]] ||
+    die 'Missing non-symlink app/SkyPilot.LinuxDesk. Extract the complete Linux bundle.'
+
+# A private FIFO, not a caller-supplied address or reusable port/pid file. The keeper
+# allows a bounded read while the app boots rather than blocking on FIFO open.
+tmp=$(/usr/bin/mktemp -d /tmp/skypilot-linux.XXXXXXXXXX) || die 'Cannot create private startup directory.'
+child= drain= keeper= reader=
+cleanup(){
+    local result=$?
+    trap - EXIT
+    trap '' HUP INT TERM
+    if [[ -n $keeper ]]; then exec {keeper}>&-; fi
+    if [[ -n $reader ]]; then exec {reader}<&-; fi
+    if [[ -n $child ]]; then
+        if kill -0 "$child" 2>/dev/null; then
+            kill -TERM "$child" 2>/dev/null || :
+            local i
+            for ((i=0;i<20;i++)); do
+                kill -0 "$child" 2>/dev/null || break
+                /usr/bin/sleep .10
+            done
+            if kill -0 "$child" 2>/dev/null; then kill -KILL "$child" 2>/dev/null || :; fi
+        fi
+        wait "$child" 2>/dev/null || :
+    fi
+    if [[ -n $drain ]]; then
+        kill -TERM "$drain" 2>/dev/null || :
+        wait "$drain" 2>/dev/null || :
+    fi
+    if [[ -p "$tmp/ready" ]]; then /usr/bin/rm -- "$tmp/ready"; fi
+    /usr/bin/rmdir -- "$tmp" 2>/dev/null || :
+    exit "$result"
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+/usr/bin/mkfifo -m 600 -- "$tmp/ready" || die 'Cannot create private startup pipe.'
+exec {keeper}<>"$tmp/ready" || die 'Cannot open startup pipe.'
+exec {reader}<"$tmp/ready" || die 'Cannot open startup pipe reader.'
+(
+    exec {reader}<&-
+    exec {keeper}>&-
+    cd -- "$folder" || exit 1
+    # Never inherit proxy/API secrets or runtime injections. A graphical session is explicit opt-in.
+    desktop=()
+    if [[ $mode == --desktop ]]; then
+        desktop+=(SKYPILOT_DESKTOP_CONTROL=1)
+        for key in HOME DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS XAUTHORITY LANG LC_ALL XDG_CURRENT_DESKTOP; do
+            val=${!key-}
+            [[ -n $val && ${#val} -le 1024 && ! $val =~ [[:cntrl:]] ]] && desktop+=("$key=$val")
+        done
+    fi
+    exec /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LANG="${LANG:-C.UTF-8}" TMPDIR="$tmp" \
+        DOTNET_EnableDiagnostics=0 DOTNET_CLI_TELEMETRY_OPTOUT=1 "${desktop[@]}" "$app" < /dev/null > "$tmp/ready"
+) &
+child=$!
+
+# Exact protocol; no stray stdout line, credentials, alternative hosts/schemes,
+# scheme-relative links, fragments, query strings, newlines or shell interpolation.
+deadline=$((SECONDS+10))
+ready=
+while (( SECONDS < deadline )); do
+    line=
+    if IFS= read -r -t .20 -n 128 line <&"$reader"; then
+        ready=$line
+        break
+    fi
+    [[ -z $line ]] || die 'Incomplete readiness response; no browser was opened.'
+    kill -0 "$child" 2>/dev/null || die 'The local app exited before becoming ready.'
+done
+[[ -n $ready ]] || die 'The local app did not become ready within ten seconds.'
+pattern='^SKYPILOT_READY (http://127\.0\.0\.1:([123456789][0123456789]{3,4})/)$'
+[[ $ready =~ $pattern ]] || die 'Invalid readiness response; no browser was opened.'
+url=${BASH_REMATCH[1]}
+port=${BASH_REMATCH[2]}
+(( port >= 1024 && port <= 65535 )) || die 'Invalid loopback port; no browser was opened.'
+kill -0 "$child" 2>/dev/null || die 'The local app closed before launch.'
+
+# Drain any atypical additional stdout privately, even during a long-lived session.
+exec {keeper}>&-
+keeper=
+/usr/bin/cat <&"$reader" >/dev/null &
+drain=$!
+exec {reader}<&-
+reader=
+/usr/bin/rm -- "$tmp/ready"
+open_url=$url$fragment
+printf '%s\n' "$open_url"
+
+if [[ $mode == --open || $mode == --desktop || $mode == --open-task ]]; then
+    # Construct a clean OS-opener environment too. Preserve only graphical/session and
+    # XDG default-app discovery settings, not the caller's models, proxy, hooks or BROWSER.
+    x11='^(:|unix:)[0-9]{1,8}(\.[0-9]{1,4})?$'
+    wl='^wayland-[A-Za-z0-9_-]{1,32}$'
+    opener=(PATH=/usr/bin:/bin)
+    has_display=0
+    [[ ${DISPLAY:-} =~ $x11 ]] && { opener+=("DISPLAY=$DISPLAY"); has_display=1; }
+    [[ ${WAYLAND_DISPLAY:-} =~ $wl ]] && { opener+=("WAYLAND_DISPLAY=$WAYLAND_DISPLAY"); has_display=1; }
+    for key in HOME XAUTHORITY XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME; do
+        val=${!key-}
+        [[ $val == /* && $val != //* && ${#val} -le 1024 && ! $val =~ [[:cntrl:]] ]] && opener+=("$key=$val")
+    done
+    for key in XDG_DATA_DIRS XDG_CONFIG_DIRS; do
+        val=${!key-}
+        [[ $val =~ ^/[^:]+(:/[^:]+)*$ && ${#val} -le 1024 && ! $val =~ [[:cntrl:]] ]] && opener+=("$key=$val")
+    done
+    for key in LANG LANGUAGE LC_ALL LC_CTYPE LC_TIME LC_MESSAGES XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DESKTOP_SESSION KDE_FULL_SESSION KDE_SESSION_VERSION; do
+        val=${!key-}
+        [[ -n $val && ${#val} -le 256 && ! $val =~ [[:cntrl:]] ]] && opener+=("$key=$val")
+    done
+    val=${DBUS_SESSION_BUS_ADDRESS:-}
+    local_bus='^unix:(path=/[^;,]+|abstract=[^;,]+)(,guid=[a-fA-F0-9]{32})?$'
+    [[ $val =~ $local_bus && ${#val} -le 1024 && ! $val =~ [[:cntrl:]] ]] && opener+=("DBUS_SESSION_BUS_ADDRESS=$val")
+    if (( ! has_display )); then
+        printf 'SkyPilot: no graphical session; open the loopback URL on this machine when ready.\n' >&2
+    elif [[ ! -x /usr/bin/xdg-open ]]; then
+        printf 'SkyPilot: default browser opener not installed. Open the URL shown above.\n' >&2
+    else
+        # No user-supplied executable, shell evaluation of the URL or BROWSER override.
+        # The OS chooses the default browser. We neither manage nor close the browser.
+        (
+            if ! /usr/bin/env -i "${opener[@]}" /usr/bin/xdg-open "$open_url" >/dev/null 2>&1; then
+                printf 'SkyPilot: default browser could not open the address. Open the URL shown above.\n' >&2
+            fi
+        ) &
+    fi
+fi
+
+# Remain the supervisor; Ctrl+C/TERM stops the service, and app exit ends the launcher.
+wait "$child"
+result=$?
+child=
+if (( result != 0 )); then printf 'SkyPilot: local app exited with status %s.\n' "$result" >&2; fi
+exit "$result"

@@ -1,0 +1,20 @@
+{
+  "Microsoft.NETCore.App": {
+    "package": "microsoft.netcore.app.runtime.linux-x64.10.0.16.nupkg",
+    "sha256": "6a811607ee89e2927046bf0786cf8c8d0acbb884dbd2a6606cac3ad6f0ba234d",
+    "sdkAssetsByteMatched": 189,
+    "notices": {
+      "LICENSE.TXT": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+      "THIRD-PARTY-NOTICES.TXT": "3f444ebe8821cd7f1ed6c574ac29fff8c5b13424da97f9b72894812b5c390d46"
+    }
+  },
+  "Microsoft.AspNetCore.App": {
+    "package": "microsoft.aspnetcore.app.runtime.linux-x64.10.0.16.nupkg",
+    "sha256": "644130a97cbfdd3994d37c8bd5fa692200ffb700c72e26093ea94d45a246fd99",
+    "sdkAssetsByteMatched": 143,
+    "notices": {
+      "LICENSE.txt": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+      "THIRD-PARTY-NOTICES.TXT": "52af3d603b6d069e635f8afd08ec44ec01559255b5f3afd161ae9e6fe7e7aa54"
+    }
+  }
+}

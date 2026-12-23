@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>SkyPilot 练习页观察</title><link rel="stylesheet" href="popup.css"></head>
+<body><h1>观察当前练习页</h1><p>只查看三个预设按钮是否可用，不读取页面文字或输入内容，不执行操作。</p>
+<label for="code">工作台显示的练习码（16 位）</label>
+<input id="code" maxlength="16" spellcheck="false" autocomplete="off" autocapitalize="characters">
+<button type="button" id="read" disabled>读取一次</button>
+<p id="status" role="status" aria-live="polite">正在核对当前标签……</p>
+<ol id="facts"></ol><button type="button" id="send" disabled hidden>发送到工作台</button>
+<details id="manual" hidden><summary>复制回执（备用）</summary><label for="receipt">发送不通时，复制到工作台。仅包含三个合成状态。</label><textarea id="receipt" rows="4" readonly></textarea></details>
+<script type="module" src="popup.mjs"></script></body></html>

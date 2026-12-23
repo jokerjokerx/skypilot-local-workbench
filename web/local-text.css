@@ -1,0 +1,7 @@
+.local-text .local-text-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; }
+.local-text textarea { display: block; width: 100%; box-sizing: border-box; min-height: 7rem; resize: vertical; padding: .7rem .8rem; border-radius: .65rem; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; line-height: 1.5; }
+.local-text textarea:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.local-text [hidden] { display: none !important; }
+.local-text #local-text-mode { max-width: 24rem; margin-bottom: .8rem; }
+.local-text #local-text-output { margin-bottom: .65rem; }
+.local-text p { overflow-wrap: anywhere; }

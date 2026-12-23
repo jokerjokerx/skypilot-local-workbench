@@ -1,0 +1,44 @@
+<details class="scope optional-tool local-text" id="local-text">
+  <summary>文本工具：整理、统计和比较</summary>
+  <div class="optional-body">
+    <p id="local-text-help">在这里手动粘贴文本。不读取剪贴板、不联网、不自动保存。编辑框中的换行统一为 LF。每栏最多 50,000 个 UTF-16 单元；关闭此面板或点击全局“停止并清空”会清空。已经复制的结果仍在系统剪贴板里；已交给浏览器的下载不能撤回。</p>
+    <label class="field-label" for="local-text-mode">处理方式</label>
+    <select id="local-text-mode" aria-describedby="local-text-rule">
+      <option value="unique">去掉完全重复的行</option>
+      <option value="tidy">清理行首尾空白和空行</option>
+      <option value="tidyunique">整理空白并去重</option>
+      <option value="count">统计字符、行及空白行</option>
+      <option value="compare">比较行的出现次数（忽略顺序）</option>
+      <option value="ordered">逐行比较顺序与内容</option>
+      <option value="jsonformat">排版 JSON（保留原值）</option>
+    </select>
+    <div class="local-text-inputs">
+      <div>
+        <label class="field-label" for="local-text-a">原文 A</label>
+        <textarea id="local-text-a" rows="5" spellcheck="false" autocomplete="off" aria-describedby="local-text-help" placeholder="在这里粘贴笔记、清单或其他文本"></textarea>
+      </div>
+      <div id="local-text-b-wrap" hidden>
+        <label class="field-label" for="local-text-b">对照 B</label>
+        <textarea id="local-text-b" rows="5" spellcheck="false" autocomplete="off" aria-describedby="local-text-help" placeholder="在这里粘贴另一份文本"></textarea>
+      </div>
+    </div>
+    <p class="subtle" id="local-text-rule"></p>
+    <div class="optional-actions">
+      <button type="button" class="button button-primary" id="local-text-run">处理文本</button>
+      <button type="button" class="button button-secondary" id="local-text-clear">清空文本</button>
+    </div>
+    <p class="subtle" id="local-text-status" role="status" aria-atomic="true">等待输入。</p>
+    <div id="local-text-result" hidden>
+      <label class="field-label" for="local-text-output">结果</label>
+      <textarea id="local-text-output" readonly rows="6" spellcheck="false" autocomplete="off"></textarea>
+      <button type="button" class="button button-secondary" id="local-text-copy" disabled>复制结果</button>
+      <button type="button" class="button button-secondary" id="local-text-export" aria-expanded="false" aria-controls="local-text-export-review" hidden disabled>下载 TXT 副本…</button>
+      <div id="local-text-export-review" hidden>
+        <p class="subtle" id="local-text-export-note">仅下载上方当前结果，UTF-8 文本，建议文件名 skypilot-text-result.txt。浏览器决定保存位置，不改动原文件。</p>
+        <button type="button" class="button button-primary" id="local-text-export-confirm" aria-describedby="local-text-export-note">确认下载 TXT</button>
+        <button type="button" class="button button-secondary" id="local-text-export-cancel">取消下载</button>
+      </div>
+      <p class="subtle" id="local-text-export-status" role="status" aria-atomic="true"></p>
+    </div>
+  </div>
+</details>

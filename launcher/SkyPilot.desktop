@@ -1,0 +1,37 @@
+[Desktop Entry]
+Type=Application
+Name=SkyPilot
+Name[zh_CN]=SkyPilot 桌面工作台
+Comment=Local desktop assistant in your default browser; no screen or input control
+Comment[zh_CN]=在默认浏览器中打开本机桌面工具
+Exec=/bin/bash -p -c "case \\$1 in /*/SkyPilot.desktop) d=\\$(/usr/bin/dirname -- \\"\\$1\\") || exit 2; p=\\"\\$d/run-skypilot\\"; [[ ! -L \\"\\$p\\" && -f \\"\\$p\\" && -x \\"\\$p\\" ]] || exit 2; exec /bin/bash -p \\"\\$p\\" --open;; *) exit 2;; esac" SkyPilot %k
+Terminal=true
+Icon=applications-utilities
+Categories=Utility;
+StartupNotify=false
+Actions=Files;Text;Window;Inventory;Compare;
+
+[Desktop Action Files]
+Name=Find local files
+Name[zh_CN]=查找本机文件
+Exec=/bin/bash -p -c "case \\$1 in /*/SkyPilot.desktop) d=\\$(/usr/bin/dirname -- \\"\\$1\\") || exit 2; p=\\"\\$d/run-skypilot\\"; [[ ! -L \\"\\$p\\" && -f \\"\\$p\\" && -x \\"\\$p\\" ]] || exit 2; exec /bin/bash -p \\"\\$p\\" --open-task files;; *) exit 2;; esac" SkyPilot %k
+
+[Desktop Action Text]
+Name=Process text
+Name[zh_CN]=处理文本
+Exec=/bin/bash -p -c "case \\$1 in /*/SkyPilot.desktop) d=\\$(/usr/bin/dirname -- \\"\\$1\\") || exit 2; p=\\"\\$d/run-skypilot\\"; [[ ! -L \\"\\$p\\" && -f \\"\\$p\\" && -x \\"\\$p\\" ]] || exit 2; exec /bin/bash -p \\"\\$p\\" --open-task text;; *) exit 2;; esac" SkyPilot %k
+
+[Desktop Action Window]
+Name=Preview one window
+Name[zh_CN]=预览一个窗口
+Exec=/bin/bash -p -c "case \\$1 in /*/SkyPilot.desktop) d=\\$(/usr/bin/dirname -- \\"\\$1\\") || exit 2; p=\\"\\$d/run-skypilot\\"; [[ ! -L \\"\\$p\\" && -f \\"\\$p\\" && -x \\"\\$p\\" ]] || exit 2; exec /bin/bash -p \\"\\$p\\" --open-task window;; *) exit 2;; esac" SkyPilot %k
+
+[Desktop Action Inventory]
+Name=Check inventory workbook
+Name[zh_CN]=核对库存表
+Exec=/bin/bash -p -c "case \\$1 in /*/SkyPilot.desktop) d=\\$(/usr/bin/dirname -- \\"\\$1\\") || exit 2; p=\\"\\$d/run-skypilot\\"; [[ ! -L \\"\\$p\\" && -f \\"\\$p\\" && -x \\"\\$p\\" ]] || exit 2; exec /bin/bash -p \\"\\$p\\" --open-task inventory;; *) exit 2;; esac" SkyPilot %k
+
+[Desktop Action Compare]
+Name=Compare inventory workbooks
+Name[zh_CN]=比对两份库存表
+Exec=/bin/bash -p -c "case \\$1 in /*/SkyPilot.desktop) d=\\$(/usr/bin/dirname -- \\"\\$1\\") || exit 2; p=\\"\\$d/run-skypilot\\"; [[ ! -L \\"\\$p\\" && -f \\"\\$p\\" && -x \\"\\$p\\" ]] || exit 2; exec /bin/bash -p \\"\\$p\\" --open-task compare;; *) exit 2;; esac" SkyPilot %k

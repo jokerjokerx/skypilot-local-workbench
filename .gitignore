@@ -1,0 +1,13 @@
+/.local/
+/dist-tools/input/
+/dist-tools/runs/
+**/bin/
+**/obj/
+**/__pycache__/
+*.pyc
+*.nupkg
+*.tar.gz
+*.zip
+*.log
+.env
+.env.*
