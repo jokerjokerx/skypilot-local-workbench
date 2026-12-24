@@ -24,7 +24,10 @@ with sync_playwright() as pw:
 
     def route_handler(route):
         if route.request.url.startswith(base+"/"):
-            requests.append((route.request.method, route.request.url.removeprefix(base)))
+            path=route.request.url.removeprefix(base)
+            # App startup can read capabilities. Never exempt a submit, extra field, URL, or other method.
+            body=route.request.post_data_json if path=="/api/ai/status" and route.request.method=="POST" else None
+            requests.append((route.request.method,path,body))
             route.continue_()
         else:
             external.append(route.request.url)
@@ -128,7 +131,7 @@ with sync_playwright() as pw:
     expect(lf("send")).to_be_hidden()
     expect(lf("status")).to_contain_text("未选择")
     expect(txt("a")).to_have_value("")
-    assert [path for method,path in requests if method!="GET"] == ["/api/stop"]
+    assert [(m,path) for m,path,body in requests if m!="GET" and not (m=="POST" and path=="/api/ai/status" and body=={})] == [("POST","/api/stop")]
     assert not external and not errors, (external, errors)
     browser.close()
 print("PASS browser picker → preview → trusted send → manual analysis; no reread; literal HTML; compare preserved; exact UTF-16 boundary; finder/text close and Stop; no file network requests")

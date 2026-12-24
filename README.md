@@ -1,52 +1,65 @@
-# SkyPilot Local Workbench · 个人工作助手
+# SkyPilot Local Workbench
 
-**Turn a messy Downloads folder into a clean meeting note.** Pick a few files, find the byte-for-byte copies, and turn your rough notes into a short checklist. This Linux personal work assistant opens in a local browser. No account or model API key.
+**Finish your handoff today. Pick up tomorrow with the notes you chose.**
 
-**开完会，下载文件夹里有好几份笔记，哪份重复？** 选中这批文件，找出内容完全一样的副本，再把笔记里的重复待办整理成一份新 TXT。你决定读哪份、导出什么；原文件不改、不删。界面是中文。
+A Chinese-language Linux personal work assistant for selected notes, documents, screenshots and daily tasks. Its local tools work without an account or model. Use an optional provider with your own API key only when you choose to send reviewed content.
 
-[Download Linux x86-64 Beta / 下载运行包](https://github.com/jokerjokerx/skypilot-local-workbench/releases/tag/v0.7.1-beta) · [Try the meeting-note demo / 跟做个人办公演示](docs/DEMO.md) · [实测范围](docs/BETA-VERIFICATION.md) · [中文手册](docs/linux-runtime-guide.zh-CN.md)
+**把几份笔记变成交班稿，把今天的事项带到明天。** 只处理你选中的内容，原件不改、不删，无需让 AI 代替你操控整个电脑。
+
+> This is the **0.9.14 Beta source**. Check [Releases](https://github.com/jokerjokerx/skypilot-local-workbench/releases) for the actual availability of versioned downloads and checksums. [v0.7.1 Beta](https://github.com/jokerjokerx/skypilot-local-workbench/releases/tag/v0.7.1-beta) is an earlier release. The 0.9.14 iteration prepares the project page and versioned release packaging; its screenshots below are individually attributed to the earlier real runs.
+
+## A small personal workday
+
+1. **Start with a goal.** Use the goal list or Ctrl+K to find an existing tool. Panel navigation is not automatic execution.
+2. **Review the passages that matter.** Select one note/document at a time. Keep a few excerpts, review the exact combined text, and download a new TXT directly. If a line is already a task, select it, explicitly fill the checklist input, then separately preview and confirm adding it. No model is required.
+3. **Pick it up again tomorrow.** Save a reviewed checklist JSON yourself; the next day select the file, inspect its actual content, and confirm restoration. A separate manual main AI-draft backup can preserve the task/source text for later, without saving configuration or response history.
+
+![Two fictional note excerpts and the actual confirmed handoff options in the earlier 0.9.12 candidate.](docs/media/personal-work/03-reviewed-excerpts-v0.9.12.png)
+
+*Earlier exact 0.9.12 synthetic browser screenshot: direct handoff TXT and literal selection into checklist. The workflow remains in this candidate; this image is deliberately attributed to the prior version, not a capture of the current 0.9.14 candidate.*
+
+### What's improved in 0.9.13: know which backup you're opening
+
+Two long filenames with a common prefix can be confusing in a narrow window. The shared local label now preserves a readable head and tail with a visible shortening mark where possible, without cutting Unicode grapheme boundaries. Always verify the actual selected contents: a shortened label, identical basename, or recognizable suffix is not proof of identity or authenticity.
+
+![0.9.13 actual narrow preview for the fictional long-name OLD backup.](docs/media/personal-work/04-old-filename.png)
+![0.9.13 actual narrow preview for the fictional long-name NEW backup.](docs/media/personal-work/04-new-filename.png)
+
+*Actual 0.9.13 local Chromium narrow-window capture: two invented JSON filenames share a long beginning but end differently. The reviewed task contents match the two manually chosen files; the existing list is not replaced during review. No horizontal overflow or external requests occurred in this run.*
 
 ## Try the personal assistant / 第一次使用
 
-On glibc Linux x86-64 with a local browser, download the Beta runtime archive (not the GitHub source ZIP). In the download directory, run as your normal user:
+Look for the **0.9.14 Beta Linux runtime** and its checksums on the [Releases page](https://github.com/jokerjokerx/skypilot-local-workbench/releases). The earlier v0.7.1 Beta has a smaller offline feature set.
+
+If you have the exact 0.9.14 runtime and its independent, runtime-only SHA256SUMS-Linux.txt (one entry for this specific TAR), use a fresh directory on compatible glibc Linux x86-64:
 
 ```sh
-printf '%s  %s\n' 0a5dfbb243d92a97091171f4388d894c52098ade2a91c7b2a3a79ab88e0213aa SkyPilot-Linux-x64-v0.7.1.tar.gz | sha256sum -c - &&
-tar -xzf SkyPilot-Linux-x64-v0.7.1.tar.gz &&
+sha256sum -c SHA256SUMS-Linux.txt &&
+tar -xzf SkyPilot-Linux-x64-v0.9.14.tar.gz &&
 cd SkyPilot-Linux-x64 &&
+sha256sum --quiet -c SHA256SUMS.txt &&
 ./run-skypilot --open
 ```
 
-无需安装 .NET 或使用 sudo。如果浏览器没有自动打开，在本机浏览器打开终端打印的回环地址；结束时在同一终端按 **Ctrl+C**。
+The runtime includes pinned .NET components; the host still needs compatible glibc, ICU and OpenSSL and a suitable local browser. If there is no graphics session, open the printed loopback address on that same local machine when a browser is available. End the service using Ctrl+C. To try illustrative mock results, use `SKYPILOT_AI_MODE=mock ./run-skypilot --open`; no account or API purchase needed.
 
-**Try it with no personal data:** Follow the [three-file demo](docs/DEMO.md). Filter three synthetic files down to two meeting notes. Confirm they are identical, preview just one, and save a clean copy with two tasks: `整理会议记录` and `核对附件`. The two originals stay intact.
+For online use, explicitly configure a compatible provider's HTTPS base URL, protocol, model ID(s) and own Key. The mock is not real provider inference. Before any remote submission, review content and actual recipient. A temporary provider-mode refresh failure conservatively clears an unsaved prior suggestion; clearing the AI draft also clears its suggestion, source-locator and follow-up. Do not treat an on-screen suggestion as persistent storage.
 
-**不用真实资料就能试：** [三份演示文件](examples/personal-desk-demo/) → 搜 `meeting` → 检查完全重复 → 预览笔记 → 送到文本工具 → 整理空白并去重 → 确认下载新 TXT。若只下载了运行包，打开「入门指南」即可取到合成便笺；双份文件演示样本另附在此仓库。
+## Other tools & limits
 
-## See it in action / 实际界面
+Selected-file filtering and exact duplicate detection; text comparison; local DOCX/PPTX/TXT/Markdown review; single image/screenshot masking and optional OCR/AI; short audio and conditional on-device dictation/read-aloud; exact quotation lookup; fixed editor handoff where supported.
 
-These Chromium screenshots use a **separate five-file synthetic example**, not the three-file walkthrough above. 以下是另一组五份合成文件的实测画面，与上面的三文件跟做演示不同。
-
-![Duplicate review finds two identical 47-byte copies of a presentation outline in different folders.](docs/media/personal-assistant/01-find-duplicate-attachments.png)
-
-*同一份提纲放在两个目录：检查后报告一组相同文件，不自动删除。*
-
-![Five lines of meeting notes become four after removing the repeated line about preparing the meeting outline.](docs/media/personal-assistant/02-tidy-meeting-notes.png)
-
-*会议笔记由五行变四行：只去掉重复的「准备会议提纲」，保留原顺序。*
-
-## More ways to use it / 平时还能做什么
-
-- **Find and hand off files / 筛选文件、列交接清单：** Select a folder or files, filter by name/type/date/size and review a JSON manifest before downloading. It lists names or relative paths and sizes, not the files themselves. Duplicate checking never deletes anything.
-- **Revise a script / 对比两版口播稿：** Preview two small UTF-8 drafts and send each to a separate text box to compare lines. Clean or deduplicate repeated lines, or format JSON. A CSV/TSV preview is read-only; deleting repeated text lines is not CSV record deduplication.
-- **Make a cover / 裁剪封面：** Choose a JPEG or PNG, preview the crop and download a new PNG. For supported small clips, inspect browser-reported duration and dimensions without playback.
-- **Optional: check inventory / 可选库存核对：** Compare supported inventory XLSX sheets by warehouse, item and unit. This purpose-built view is not a general Excel editor.
-
-This is a **selection-driven local workbench**, not a system-wide automation agent. It does not take over other apps. Real desktop window-picker and app-launch UX have not been validated on a physical desktop. This release is not for Windows, ARM or musl.
+The separate window-view tool can preview an explicitly selected window locally in the current page until stopped; the AI vision workflow uses one still image/frame. No background capture, continuous screen feed to a model, automated messaging, arbitrary OS input, desktop takeover or background sync. The checked status is the user's mark, not proof of completed work. JSON backups are plaintext and may include private values you typed. Optional system/voice/OCR capabilities are conditional. Not a verified Skydive equivalent or affiliated product; no real provider/physical desktop/all-platform claims from local-only tests.
 
 ## Development
 
+- [Select notes](docs/NOTES-HANDOFF.zh-CN.md) · [TXT handoff](docs/HANDOVER-TXT.zh-CN.md) · [Excerpt to checklist](docs/EXCERPT-TO-CHECKLIST.zh-CN.md) · [Checklist resume](docs/CHECKLIST-RESUME.zh-CN.md) · [AI draft resume](docs/AI-DRAFT-RESUME.zh-CN.md)
+- [Prerequisites and actual offline build preflight](docs/BUILD-INPUTS.zh-CN.md) · [Build and usage](docs/CORE-WORKFLOWS.zh-CN.md#从源码构建) · [Provider protocols](docs/PROVIDER-PROTOCOLS.zh-CN.md)
+- [Release engineering](docs/RELEASE-ENGINEERING.zh-CN.md) · Tests (source tree: tests/README.md) · [Contribution process](CONTRIBUTING.md) · [Third-party notices](THIRD-PARTY.md)
 
-The release uses .NET SDK 10.0.405, .NET runtime 10.0.16, and a loopback service. See the [runtime guide](docs/linux-runtime-guide.zh-CN.md#开发与复验) for source build prerequisites and offline packaging, and [test instructions](tests/README.md) for isolated synthetic checks. The public source snapshot uses a new README; the exact README bundled with the tested runtime is preserved in `docs/linux-runtime-guide.zh-CN.md`. To use that exact README when rebuilding a copy, replace the root README with this guide **in the build copy only**. Builds based on changed documentation may legitimately have a different archive hash.
+The new preflight checks local SDK, pinned packages, tools, isolation and storage prerequisites before constructing a release. Passing it is not a built application, browser verification, or provider test. Build and run the real regression/acceptance checks separately.
 
-The synthetic workbook is not customer data. Third-party licenses and notices are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+The owner has not selected SkyPilot's overall license. Existing third-party notices remain separate. Do not interpret those notices as granting rights to the entire project. No OSS license badge is used.
+
+---
+The versioned tested archives retain their build-day candidate documentation. This GitHub landing page updates release-status wording only; application code and included synthetic assets are unchanged.

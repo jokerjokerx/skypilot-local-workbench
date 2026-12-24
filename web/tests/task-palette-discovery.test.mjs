@@ -22,7 +22,7 @@ test('new feature names each resolve to one bounded panel and a manual next step
   }
 });
 test('alias suggestions require explicit selection except an exact match; all original six tools survive',()=>{
-  assert.equal(find('').options.length,6);
+  assert.equal(find('').options.length,12);
   for(const q of ['JSON 排','逐行比','markdown 标','查找大文','图片构']) {
     const x=find(q);assert.equal(x.options.length,1);assert.equal(x.exact,null);
   }

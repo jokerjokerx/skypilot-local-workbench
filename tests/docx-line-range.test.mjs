@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {lineExcerpt} from '../web/core-document.mjs';
+const raw='第一行\n周五前确认封面 🌿\n第三行';
+test('one line precisely selected, adjacent material excluded',()=>assert.deepEqual(lineExcerpt(raw,'2','2'),{text:'周五前确认封面 🌿',start:2,end:2}));
+test('inclusive multiline and exact newlines',()=>assert.deepEqual(lineExcerpt(raw,'1','2'),{text:'第一行\n周五前确认封面 🌿',start:1,end:2}));
+test('exact bound counts UTF16, emoji intact',()=>assert.equal(lineExcerpt('a'.repeat(7998)+'🌿','1','1')?.text.length,8000));
+test('too large and whitespace-only fail closed',()=>{assert.equal(lineExcerpt('a'.repeat(8001),'1','1'),null);assert.equal(lineExcerpt('a\n \nb','2','2'),null)});
+test('invalid, noncanonical and reversed numbers',()=>{for(const [a,b] of [['0','1'],['1','4'],['3','2'],['01','1'],['1.0','2'],['1e0','2'],['','2'],[' 1','2']])assert.equal(lineExcerpt(raw,a,b),null)});
+test('input non-string invalid',()=>{assert.equal(lineExcerpt(raw,1,'2'),null);assert.equal(lineExcerpt(null,'1','1'),null)});
+test('empty line preserved within a valid range',()=>assert.equal(lineExcerpt('A\n\nB','1','3')?.text,'A\n\nB'));
+test('unpaired surrogate rejected',()=>assert.equal(lineExcerpt('a\ud800','1','1'),null));

@@ -11,15 +11,22 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=chromium, args=["--no-sandbox", "--disable-dev-shm-usage"])
     page = browser.new_page(viewport={"width":375,"height":800})
     blocked, errors, calls = [], [], []
+    # v0.9 reads configured AI capabilities on mount; metadata-only readiness is
+    # distinct from sending image/audio/text or invoking a desktop action.
+    def only_status(before):
+        assert before and all(path=="/api/ai/status" and body=={} for path,body in before), before
     def guard(r):
         if not r.request.url.startswith(base+"/"):
             blocked.append(r.request.url);r.abort()
         else:
-            if r.request.method=="POST":calls.append(r.request.url.removeprefix(base))
+            if r.request.method=="POST":
+                try: body=r.request.post_data_json
+                except Exception: body="NOT-A-JSON-OBJECT"
+                calls.append((r.request.url.removeprefix(base),body))
             r.continue_()
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.route("**/*",guard)
-    page.goto(base+"/")
+    page.goto(base+"/",wait_until="networkidle")
     expect(page.locator("h1")).to_have_text("今天要做什么？")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert len(page.locator("nav.task-hub a").all())==6
@@ -28,16 +35,17 @@ with sync_playwright() as pw:
     for target in ["local-files","local-text","desktop-apps","window-preview","stock-workbench","stock-compare"]:
         page.locator("nav.task-hub a[href='#"+target+"']").click()
         expect(page.locator("#"+target)).to_have_attribute("open","")
-    assert calls==[]
+    only_status(calls)
     a=page.locator("#local-text-a")
     a.fill("<script>no</script>\n合成\n合成")
     page.locator("#local-text").get_by_role("button",name="处理文本").click()
     expect(page.locator("#local-text").get_by_label("结果",exact=True)).to_have_value("<script>no</script>\n合成")
-    assert calls==[]
+    only_status(calls)
     assert page.locator("#local-text script").count()==0
     page.locator("#desktop-apps-check").click()
     expect(page.locator("#desktop-apps-status")).to_contain_text("未启用图形桌面")
-    assert calls==["/api/desktop/status"]
+    only_status(calls[:-1])
+    assert calls[-1]==("/api/desktop/status",{})
     assert page.locator("#desktop-apps-list button[disabled]").count()==4
     token=page.locator('meta[name=skypilot-session]').get_attribute("content")
     assert re.fullmatch(r'[A-F0-9]{48}',token)

@@ -8,7 +8,7 @@ test('all six exact shortcuts route to the intended bounded tools', () => {
   for (const [name,id] of examples) assert.equal(find(name).exact?.target,id);
 });
 test('empty/prefix gives menu options, but no implicit selection', () => {
-  assert.equal(find('').options.length,6);
+  assert.equal(find('').options.length,12);
   assert.equal(find('').exact,null);
   assert.deepEqual(find('查找').options.map(x=>x.target),['local-files']);
   assert.equal(find('查找').exact,null);

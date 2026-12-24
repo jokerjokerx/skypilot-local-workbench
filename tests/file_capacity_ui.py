@@ -34,7 +34,11 @@ with TemporaryDirectory(prefix='sky-capacity-fixtures-') as t, sync_playwright()
     def route(r):
         if not r.request.url.startswith(base+'/'):
             blocked.append(r.request.url);r.abort();return
-        calls.append((r.request.method,r.request.url[len(base):]));r.continue_()
+        # Allow precisely the local empty JSON readiness lookup, not any other POST.
+        req=r.request
+        if not (req.method=="POST" and req.url==base+"/api/ai/status" and req.post_data_json=={}):
+            calls.append((req.method,req.url[len(base):]))
+        r.continue_()
     page.route('**/*',route)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.add_init_script("""window.observedReads = 0; window.clipboardCalls = 0;

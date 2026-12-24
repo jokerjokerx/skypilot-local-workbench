@@ -45,7 +45,10 @@ with TemporaryDirectory(prefix="duplicate-review-synthetic-") as tmp, sync_playw
 
     def route(q):
         if q.request.url.startswith(BASE+"/"):
-            calls.append((q.request.method,q.request.url.removeprefix(BASE)))
+            path=q.request.url.removeprefix(BASE)
+            # App startup can read capabilities. Never exempt a submit, extra field, URL, or other method.
+            body=q.request.post_data_json if path=="/api/ai/status" and q.request.method=="POST" else None
+            calls.append((q.request.method,path,body))
             q.continue_()
         else:
             external.append(q.request.url)
@@ -172,6 +175,6 @@ with TemporaryDirectory(prefix="duplicate-review-synthetic-") as tmp, sync_playw
     expect(q("status")).to_contain_text("未选择")
 
     assert not external and not errors,(external,errors)
-    assert [p for m,p in calls if m!="GET"] == ["/api/stop"]
+    assert [(m,path) for m,path,body in calls if m!="GET" and not (m=="POST" and path=="/api/ai/status" and body=={})] == [("POST","/api/stop")]
     browser.close()
 print("PASS Chromium: palette does not scan, explicit scope, exact nonempty + empty groups, equal-size different bytes, size/count/total caps, stop/cancel/close, and no file network requests")

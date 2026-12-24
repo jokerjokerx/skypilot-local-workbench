@@ -6,9 +6,20 @@
   <meta name="referrer" content="no-referrer">
   <meta name="skypilot-session" content="__SKYPILOT_SESSION__">
   <title>桌面工作台 · SkyPilot</title>
+  <link rel="stylesheet" href="/ai-assistant.css">
+  <script type="module" src="/ai-assistant.mjs"></script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/local-text.css">
   <link rel="stylesheet" href="/task-palette.css">
+  <link rel="stylesheet" href="/core-hub.css">
+  <script type="module" src="/core-guided.mjs"></script>
+  <script type="module" src="/core-checklist.mjs"></script>
+  <script type="module" src="/core-vision.mjs"></script>
+  <script type="module" src="/core-document.mjs"></script>
+  <script type="module" src="/core-voice.mjs"></script>
+  <script type="module" src="/core-settings.mjs"></script>
+  <script type="module" src="/core-speak.mjs"></script>
+  <script type="module" src="/core-native-draft.mjs"></script>
   <script type="module" src="/app.js"></script>
   <script type="module" src="/desktop-nav.mjs"></script>
   <script type="module" src="/desktop-launch.mjs"></script>
@@ -37,11 +48,95 @@
       <div>
         <p class="eyebrow">Linux · 本机助手</p>
         <h1 id="intro-title">今天要做什么？</h1>
-        <p class="lede">查找文件、处理文本、打开常用应用、查看窗口，或核对工作簿。只处理你选定的内容。</p>
+        <p class="lede">从截图理出待办，把一段语音整理成交班纪要，或在本机整理附件。先说你要做什么，再决定用哪些材料。</p>
       </div>
+      <a href="#model-settings" data-open-model-settings class="text-link">设置模型与 API Key <span aria-hidden="true">↓</span></a>
+      <a href="#ai-assistant" class="text-link">打开 AI 工作助手 <span aria-hidden="true">↓</span></a>
+      <a href="#core-checklist" class="text-link">今天的事项 <span aria-hidden="true">↓</span></a>
       <a href="#local-scope" class="text-link">查看数据范围 <span aria-hidden="true">↘</span></a>
     </section>
 
+    <section id="core-guided" class="card core-card" aria-labelledby="core-title" data-core-version="0.9.0">
+      <div class="core-head">
+        <div><p class="eyebrow">个人工作助手 · 任务入口</p><h2 id="core-title">从一件事开始</h2></div>
+        <span class="core-badge">本机规划 · 不调用模型</span>
+      </div>
+      <label for="core-goal" class="field-label">你想完成什么？</label>
+      <div class="core-compose">
+        <input type="text" id="core-goal" maxlength="240" autocomplete="off" spellcheck="false" placeholder="例如：把会议录音整理成待办" aria-describedby="core-goal-help">
+        <button id="core-suggest" type="button" class="button button-primary">查看可做的步骤</button>
+      </div>
+      <p id="core-goal-help" class="subtle">只推荐这里已有的工具。输入不会发送，也不会直接打开文件、录音或操作其他应用。</p>
+      <div class="core-examples" aria-label="试一个任务">
+        <span>试一试</span>
+        <button type="button" data-core-example="screenshot">从截图梳理待办</button>
+        <button type="button" data-core-example="meeting">把录音整理成纪要</button>
+        <button type="button" data-core-example="handoff">整理重复附件并列交接清单</button>
+        <button type="button" data-core-example="notes">把几份笔记整理成交班稿</button>
+        <button type="button" data-core-example="document">从 Word 文档总结待办</button>
+      </div>
+      <div id="core-plan" class="core-plan" hidden>
+        <div class="core-head">
+          <div><p class="eyebrow">本次工作</p><h3 id="core-plan-title" tabindex="-1">建议步骤</h3></div>
+          <button id="core-reset" class="button button-secondary" type="button">清空本次路线</button>
+        </div>
+        <p class="subtle" id="core-explain"></p>
+        <ol id="core-steps" class="core-steps" aria-label="可手动打开的步骤"></ol>
+        <details id="core-choices"><summary>改用别的工具</summary><div id="core-options" class="core-options"></div></details>
+      </div>
+      <p id="core-status" class="subtle core-feedback" role="status" aria-atomic="true"></p>
+    </section>
+    <details id="model-settings" class="card model-settings">
+      <summary><strong>设置模型与 API Key</strong><span id="ms-short">可选 · 不影响离线工具</span></summary>
+      <div class="ms-body">
+        <p>用自己的模型整理文字、识图或转写。不配置也能用本机文件和文字工具。这里<strong>只更改本机服务的内存配置</strong>，不会测试密钥或发送工作材料；以后每次发给模型前都要单独核对。</p>
+        <p id="ms-current" class="ms-current" role="status">正在读取本机配置…</p>
+        <div class="ms-fields">
+          <label for="ms-base">HTTPS 接口地址<input id="ms-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" dir="ltr" maxlength="1024" placeholder="https://api.example.com/v1" aria-describedby="ms-base-help"></label>
+          <small id="ms-base-help">使用你信任的兼容服务。填基础地址，不要填完整的 chat/completions、responses 或 audio/transcriptions 路径，也不要填密钥。不会自动探测或试发。</small>
+          <label for="ms-protocol">文字 / 图片 API 协议
+            <select id="ms-protocol" aria-describedby="ms-protocol-help">
+              <option value="chat-completions" selected>Chat Completions（默认）</option>
+              <option value="responses">Responses（需服务商支持）</option>
+            </select>
+          </label>
+          <small id="ms-protocol-help">按服务商文档明确选择。两者不能自动互换或失败后重试；Responses 不是 Codex 订阅登录。音频继续使用服务商独立的转写接口。</small>
+          <label for="ms-model">文字 / 视觉模型 ID<input id="ms-model" type="text" autocomplete="off" spellcheck="false" dir="ltr" maxlength="160" placeholder="服务商提供的模型 ID"></label>
+          <label for="ms-audio">转写模型 ID <small>选填</small><input id="ms-audio" type="text" autocomplete="off" spellcheck="false" dir="ltr" maxlength="160" placeholder="不用语音转写时留空"></label>
+          <label for="ms-key">API Key<input id="ms-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" dir="ltr" maxlength="2048" aria-describedby="ms-key-help"></label>
+          <small id="ms-key-help">SkyPilot 不保存到磁盘或浏览器。确认后立即清空输入框；重启服务后需要重新填写此处录入的密钥。</small>
+        </div>
+        <div class="ms-actions">
+          <button type="button" id="ms-review" class="button button-primary" disabled>核对配置</button>
+          <button type="button" id="ms-disconnect" class="button button-secondary" disabled>断开模型并停止 AI 任务</button>
+          <button type="button" id="ms-refresh" class="button button-secondary">刷新状态</button>
+        </div>
+        <section id="ms-preview" class="ms-preview" aria-labelledby="ms-review-title" hidden>
+          <h3 id="ms-review-title" tabindex="-1">核对发送目的地</h3>
+          <p>本次只写入本机服务的内存。以后你确认发送时，<strong>密钥和所选材料</strong>才会交给下面的服务。</p>
+          <dl><dt>文字 / 图片协议</dt><dd id="ms-protocol-preview"></dd><dt>实际文字 / 图片请求地址</dt><dd id="ms-chat-destination" dir="ltr"></dd><dt>模型</dt><dd id="ms-model-preview" dir="ltr"></dd>
+          <dt>音频转写</dt><dd id="ms-audio-destination" dir="auto"></dd></dl>
+          <p class="subtle">替换配置会取消正在进行的 AI 请求。已经发给旧服务的材料无法撤回。</p>
+          <div class="ms-actions"><button type="button" id="ms-confirm" class="button button-primary">确认，仅配置到本机内存</button>
+          <button type="button" id="ms-cancel" class="button button-secondary">返回修改</button></div>
+        </section>
+        <p id="ms-note" role="status" aria-atomic="true" tabindex="-1"></p>
+      </div>
+    </details>
+    <div class="core-inputs" aria-label="图片、语音和文档入口">
+      <details class="card core-input-card" id="core-vision-wrap">
+        <summary><span class="core-input-name">看一张图</span><small>选择图片，核对后请助手识读</small></summary>
+        <section id="core-vision" aria-label="图片识读" tabindex="-1"></section>
+      </details>
+      <details class="card core-input-card" id="core-voice-wrap">
+        <summary><span class="core-input-name">记一段话</span><small>短录音、音频文件或打字，转写可编辑</small></summary>
+        <section id="core-voice" aria-label="语音笔记" tabindex="-1"></section>
+      </details>
+      <details class="card core-input-card" id="core-document-wrap">
+        <summary><span class="core-input-name">读一份工作文档</span><small>选文档或 TXT/Markdown，摘录几份笔记整理交班</small></summary>
+        <section id="core-document" aria-label="本机文档正文提取" tabindex="-1"></section>
+      </details>
+    </div>
     <nav class="task-hub" id="desk-tools" tabindex="-1" aria-label="桌面工具">
       <a href="#local-files"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2H18a1 1 0 0 1 1 1v2M3 8v8.5A1.5 1.5 0 0 0 4.5 18h4"/><circle cx="14" cy="15" r="3.2"/><path d="m16.4 17.4 3 3"/></svg><strong>查找文件</strong><small>选目录、预览、查重</small></a>
       <a href="#local-text"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h14M4 10h9M4 14h6M15 13h5M17.5 13v7"/></svg><strong>处理文本</strong><small>去重、清理、统计、比较</small></a>
@@ -51,6 +146,107 @@
       <a href="#stock-compare"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="7" height="11" rx="1.4"/><rect x="14" y="9" width="7" height="11" rx="1.4"/><path d="M14 4h3.5l2 2m-9 14H6.5l-2-2"/></svg><strong>比对工作簿</strong><small>两份库存表找差异</small></a>
     </nav>
     <p class="subtle"><a href="/guide" target="_blank" rel="noopener noreferrer">入门指南与运行检查（新标签页）</a></p>
+    <section class="card ai-card" id="ai-assistant" tabindex="-1" aria-labelledby="ai-title">
+      <div class="ai-head">
+        <div>
+          <p class="eyebrow">个人工作助手</p>
+          <h2 id="ai-title">AI 工作助手</h2>
+        </div>
+        <div class="ai-mode">
+          <span id="ai-status" role="status">正在检查模型配置…</span>
+          <button id="ai-refresh" type="button" class="button button-secondary">刷新模式</button>
+        </div>
+      </div>
+      <p class="ai-intro">把交班记录变成待办，或把草稿改成可以发出去的文字。你决定交给助手哪一段；其他文件、窗口和剪贴板不会被自动读取。</p>
+      <p id="ai-setup" class="ai-aside" hidden>要使用线上模型，先<a href="#model-settings" data-open-model-settings>设置模型与 API Key</a>。不要把密钥粘贴进下面的任务或原文框。</p>
+      <div class="ai-fields">
+        <div>
+          <label for="ai-task">希望助手做什么？</label>
+          <textarea id="ai-task" rows="3" autocomplete="off" spellcheck="false" placeholder="例如：从交班记录中提取待办，标出负责人和截止时间。不确定的写“待确认”。" aria-describedby="ai-task-limit"></textarea>
+          <small id="ai-task-limit">最多 240 个 UTF-16 单元。</small>
+        </div>
+        <div>
+          <label for="ai-source">这次使用的原文</label>
+          <textarea id="ai-source" rows="4" autocomplete="off" spellcheck="false" placeholder="只粘贴完成这项任务所需的文字。也可以从「处理文本」手动送入草稿。" aria-describedby="ai-source-limit"></textarea>
+          <small id="ai-source-limit">最多 8,000 个 UTF-16 单元，不会自动截断。草稿只在当前页面保留。</small>
+        </div>
+      </div>
+      <div class="ai-actions">
+        <button type="button" class="button button-primary" id="ai-preview" disabled>核对本次内容</button>
+        <button type="button" class="button button-secondary" id="ai-sample">填入虚构交班示例</button>
+        <button type="button" class="button button-secondary" id="ai-clear" disabled>清空 AI 草稿</button>
+        <button type="button" class="button button-secondary" id="ai-abort" hidden>取消等待</button>
+      </div>
+      <div id="ai-review" class="ai-inset" role="region" aria-labelledby="ai-review-title" hidden>
+        <h3 id="ai-review-title" tabindex="-1">确认本次处理的内容</h3>
+        <p id="ai-destination"></p>
+        <span class="ai-caption">任务</span><pre id="ai-review-task"></pre>
+        <span class="ai-caption">原文</span><pre id="ai-review-source"></pre>
+        <div class="ai-actions">
+          <button id="ai-confirm" type="button" class="button button-primary">确认本次处理</button>
+          <button id="ai-cancel" type="button" class="button button-secondary">返回编辑</button>
+        </div>
+      </div>
+      <p id="ai-state" class="ai-feedback" role="status" aria-live="polite" aria-atomic="true">填写任务和原文后先核对，不会自动发送。</p>
+      <div id="ai-result" class="ai-inset" role="region" aria-labelledby="ai-result-title" hidden>
+        <h3 id="ai-result-title" tabindex="-1">建议预览</h3>
+        <p id="ai-attribution"></p>
+        <pre id="ai-output" tabindex="0" aria-label="建议全文"></pre>
+        <details class="ai-inset ai-evidence" id="ai-evidence" hidden>
+          <summary>核对本轮原文出处</summary>
+          <p id="ai-evidence-origin"></p>
+          <p class="subtle">文字命中只说明原文出现过这句话，不代表模型结论正确。</p>
+          <label for="ai-evidence-query">要核对的原话（不超过 400 个 UTF-16 单元）</label>
+          <textarea id="ai-evidence-query" rows="2" autocomplete="off" spellcheck="false"></textarea>
+          <div class="ai-actions">
+            <button type="button" class="button button-secondary" id="ai-evidence-selection">使用回答里的选中文字</button>
+            <button type="button" class="button button-primary" id="ai-evidence-check">在本轮原文中定位</button>
+          </div>
+          <p role="status" aria-live="polite" id="ai-evidence-state"></p>
+          <div id="ai-evidence-options" class="ai-actions"></div>
+          <pre tabindex="0" aria-label="本轮已核对提交的原文" id="ai-evidence-source"></pre>
+        </details>
+        <p class="subtle">这是文字建议，不会执行其中的指令，也不会改写原文件。请先核对内容。</p>
+        <div class="ai-actions">
+          <button id="ai-copy" type="button" class="button button-secondary">复制建议</button>
+          <button id="ai-download" type="button" class="button button-secondary">下载新的 TXT</button>
+          <button id="ai-follow-stage" type="button" class="button button-secondary">用这份回复追问</button>
+        </div>
+        <details class="ai-inset" id="native-draft-panel">
+          <summary>本机编辑器 · 新建副本</summary>
+          <p id="native-draft-mode" class="subtle">展开后仅检查本机编辑器，不发送正文。也可以直接下载新的 TXT。</p>
+          <button id="native-draft-start" type="button" class="button button-secondary" aria-expanded="false" aria-controls="native-draft-review" aria-describedby="native-draft-mode" disabled>在本机文本编辑器打开新副本</button>
+        <section id="native-draft-review" class="ai-inset" aria-labelledby="native-draft-title" hidden>
+          <h4 id="native-draft-title" tabindex="-1">核对将要新建的一个纯文本副本</h4>
+          <p id="native-draft-destination"></p>
+          <pre id="native-draft-text" tabindex="0" aria-label="新副本完整正文"></pre>
+          <p>尚未写入文件。确认后会用新的文件名保存，不覆盖原件。停止会话或编辑器打不开，都不会删除已创建的副本。</p>
+          <div class="ai-actions">
+            <button id="native-draft-confirm" type="button" class="button button-primary" disabled>确认新建一个 TXT 并请求打开</button>
+            <button id="native-draft-cancel" type="button" class="button button-secondary">取消，不创建副本</button>
+          </div>
+        </section>
+        <p id="native-draft-note" role="status" aria-live="polite" aria-atomic="true"></p>
+        </details>
+        <p class="subtle">默认取整份回复；也可以先在回复中选中一段。只填入空白追问，不自动发送，不附带历次对话。</p>
+      </div>
+      <section id="native-draft-receipts" class="ai-inset" aria-label="本机编辑器操作回执" hidden>
+        <h3>本机编辑器操作回执</h3>
+        <p class="subtle">已提交的操作不能撤回。回执不记录正文；停止会话不会删除已创建的文件。可单独收起回执。</p>
+        <ul id="native-draft-log"></ul>
+      </section>
+      <section id="ai-follow-panel" class="ai-inset" aria-labelledby="ai-follow-heading" hidden>
+        <h3 id="ai-follow-heading">新的追问草稿</h3>
+        <p id="ai-follow-origin" class="subtle"></p>
+        <span class="ai-caption">本轮只使用这段文字</span><pre id="ai-follow-source"></pre>
+        <label for="ai-follow-task">你想接着问什么？</label>
+        <textarea id="ai-follow-task" rows="2" autocomplete="off" placeholder="例如：把这三件事按截止时间排序。"></textarea>
+        <div class="ai-actions">
+          <button id="ai-follow-preview" type="button" class="button button-primary" disabled>核对本次追问</button>
+          <button id="ai-follow-clear" type="button" class="button button-secondary">清空追问（保留原任务）</button>
+        </div>
+      </section>
+    </section>
     <details class="scope optional-tool" id="local-receipts">
       <summary>本次操作</summary>
       <div class="optional-body">
@@ -59,6 +255,7 @@
         <ol aria-label="本次操作结果，最新在前" data-receipt-rows></ol>
       </div>
     </details>
+    <section id="core-checklist" class="card" tabindex="-1" aria-label="今天的事项"></section>
     <details class="scope optional-tool" id="local-files">
       <summary aria-describedby="local-files-palette-help">查找本机文件</summary>
       <div class="optional-body">
@@ -389,7 +586,7 @@
     <details class="scope" id="local-scope">
       <summary>运行位置与数据范围</summary>
       <div>
-        <p>这是本机工作台。文件查找和文本处理留在浏览器；工作簿只发送到当前本机 SkyPilot 服务。打开应用需要单独启用，不接管其他程序。</p>
+        <p>这是本机工作台。文件查找和普通文本工具留在浏览器；工作簿只发送到当前本机 SkyPilot 服务。本机任务入口只推荐工具，不会操作桌面。AI 草稿、图片识读和语音转写各自独立：在线模式须逐次核对并确认，才会向所配置的模型服务发送本次所选文字、图片或音频。已发送的内容不能撤回。打开应用需要单独启用，不接管其他程序。</p>
         <p>切换文件、工作表或仓库会作废旧预览。点击“停止并清空”会请求本机服务取消待处理任务，以服务端回执为准；当前页清空，并通知同一浏览器配置内可通信的工作台标签清空草稿。其他浏览器、不同配置或隔离窗口的草稿需分别清空。普通 Esc 同样停止；输入法组合中或任务面板已打开时，Esc 不触发全局停止。已下载或复制的内容不会撤回。</p>
       </div>
     </details>

@@ -1,4 +1,12 @@
 const TOOLS = Object.freeze([
+  // Keep daily, personal-work routes first. These identifiers select only
+  // existing panels; none of the aliases submits, records, reads or runs a task.
+  { target: 'ai-assistant', label: 'AI 工作助手', detail: '选定原文并核对任务；不会发送', aliases: ['ai 工作助手','ai工作助手','ai 助手','ai助手','打开 ai 工作助手','打开ai助手','ai 草稿','ai草稿','写一份 ai 草稿','写草稿'] },
+  { target: 'core-checklist', label: '今天的事项', detail: '手动核对、添加和勾选本页事项', aliases: ['今天的事项','今天的待办','今日事项','今日待办','待办清单','整理今天的事项','恢复昨天的事项','备份今日事项','checklist'] },
+  { target: 'core-document-wrap', label: '读一份工作文档', detail: '选 DOCX / PPTX 或 UTF-8 笔记，核对摘录篮', aliases: ['读一份工作文档','读取一份工作文档','读工作文档','读取文档','读一份笔记','读笔记','摘录篮','整理交班笔记','markdown 笔记','txt 笔记','docx 正文','pptx 正文','read document'] },
+  { target: 'core-vision-wrap', label: '看一张图', detail: '选择图片或单窗口静止帧，明确确认后再识读', aliases: ['看一张图','识读截图','识读一张截图','图片识读','看截图','截图待办','截图 ocr','ocr','screenshot'] },
+  { target: 'core-voice-wrap', label: '记一段话', detail: '手动输入或选择短语音，转写前另行核对', aliases: ['记一段话','语音笔记','短语音','语音转写','录音转写','记录并核对原话','voice notes'] },
+  { target: 'model-settings', label: '设置模型与 API Key', detail: '仅打开设置，核对目的地后再配置', aliases: ['设置模型与 api key','设置模型','模型设置','配置模型','api key','model settings'] },
   { target: 'local-files', label: '查找文件', detail: '在所选范围查文件、看容量和预览文档或图片', aliases: ['查找文件','找文件','寻找文件','查找照片','找照片','查找图片','找图片','预览文件','查重复文件','查找重复文件','找重复照片','检查重复文件','文件','照片','图片','files','photos'] },
   { target: 'local-text', label: '处理文本', detail: '去重、统计、逐行比较或排版 JSON', aliases: ['处理文本','清理文本','整理文本','文本去重','字数统计','统计字符','比对文本','比较文本','文本','text'] },
   { target: 'desktop-apps', label: '打开应用', detail: '查看本机允许启动的应用', aliases: ['打开应用','启动应用','应用','应用入口','系统设置','文件管理器','计算器','apps'] },
@@ -58,6 +66,7 @@ export function mountTaskPalette(doc = document) {
   if (modal.dataset.paletteMounted) return;
   modal.dataset.paletteMounted = 'true';
   button.hidden = false;
+  query.placeholder = '例如：今天的事项、读笔记、JSON 排版';
   let options = [], active = -1, trigger = null, composing = false, renderedQuery = '';
   function select(index, scroll = false) {
     active = index;
@@ -65,7 +74,13 @@ export function mountTaskPalette(doc = document) {
     const item = list.children[index];
     if (item) {
       query.setAttribute('aria-activedescendant', item.id);
-      if (scroll) item.scrollIntoView({block:'nearest'});
+      if (scroll) {
+        // Scroll the list, not the dialog. At 740 × 350 the previous
+        // scrollIntoView moved the still-focused combobox above the screen.
+        const row = item.getBoundingClientRect(), view = list.getBoundingClientRect();
+        if (row.top < view.top || row.height > view.height) list.scrollTop += row.top - view.top;
+        else if (row.bottom > view.bottom) list.scrollTop += row.bottom - view.bottom;
+      }
     } else {
       query.removeAttribute('aria-activedescendant');
     }

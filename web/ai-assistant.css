@@ -1,0 +1,34 @@
+.ai-card { margin: 1rem 0; padding: clamp(1rem, 3vw, 1.8rem); scroll-margin: 1rem; }
+.ai-head,.ai-mode,.ai-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; }
+.ai-head { justify-content:space-between; align-items:flex-start; }
+.ai-head h2 { font-size:clamp(1.4rem, 3vw, 1.8rem); }
+.ai-intro { max-width:66ch; color:var(--muted); margin:.55rem 0 1.15rem; }
+.ai-mode { font-size:.86rem; color:var(--primary-dark); max-width:100%; }
+#ai-status { background:var(--tint); padding:.28rem .65rem; border-radius:.5rem; overflow-wrap:anywhere; }
+.ai-fields { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:.75rem 1.2rem; }
+.ai-fields label,.ai-caption { display:block; font-weight:700; margin-bottom:.28rem; }
+.ai-fields textarea { width:100%; min-height:5.8rem; padding:.65rem .75rem; font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--muted); border-radius:.55rem; resize:vertical; }
+.ai-fields textarea:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.ai-fields small,.ai-inset p,.ai-feedback { color:var(--muted); }
+.ai-card .button { min-height:44px; }
+.ai-actions { margin:.8rem 0 .25rem; }
+.ai-feedback { min-height:1.5em; margin:.55rem 0 .2rem; }
+.ai-aside,.ai-inset { background:var(--tint); border:1px solid var(--line); border-radius:.7rem; padding:.85rem 1rem; margin:.8rem 0; }
+.ai-inset p { margin:.35rem 0; }
+.ai-inset pre { white-space:pre-wrap; overflow-wrap:anywhere; max-block-size:19rem; overflow:auto; padding:.6rem .8rem; margin:.25rem 0 .6rem; font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:.4rem; }
+@media(max-width:680px) {
+  .ai-fields { grid-template-columns:1fr; }
+  .ai-actions .button { white-space:normal; }
+  .intro { flex-wrap:wrap; }
+}
+/* The compact workbench hides its informational scope link, not the assistant entry. */
+.intro > a[href="#ai-assistant"] { display:inline-flex; align-items:center; gap:.3rem; min-height:44px; }
+
+/* The cited text is plain text from the frozen, explicitly submitted local draft. */
+.ai-evidence[hidden]{display:none}
+.ai-evidence summary{min-height:44px;padding-block:8px;font-weight:700;cursor:pointer}
+.ai-evidence label{display:block;font-weight:650;margin-block:.6rem .25rem}
+.ai-evidence textarea{display:block;width:100%;min-height:4rem;padding:.6rem .75rem;background:var(--paper);color:var(--ink);border:1px solid var(--muted);border-radius:.55rem;font:inherit;resize:vertical}
+.ai-evidence textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ai-evidence mark{color:var(--ink);background:var(--tint);outline:2px solid var(--primary-dark);border-radius:.15rem}
+#ai-follow-task{font:inherit;min-height:4.5rem;line-height:1.45;width:100%}

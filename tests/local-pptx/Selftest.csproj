@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>
+  <ItemGroup><Compile Include="../../app/LocalDocx.cs" Link="LocalDocx.cs"/><Compile Include="../../app/LocalPptx.cs" Link="LocalPptx.cs"/><None Include="../../examples/assistant-demo/synthetic-weekly-handoff.pptx" Link="synthetic-weekly-handoff.pptx" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+</Project>

@@ -1,0 +1,99 @@
+/* A natural-language task is a starting point, never an execution request. */
+.core-card {padding:clamp(16px,2.4vw,28px);margin-bottom:12px}
+.core-head,.core-compose,.core-examples,.core-options,.core-follow-actions {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.core-head {justify-content:space-between;align-items:flex-start}
+.core-head h3 {margin:0;font-size:1.18rem}
+.core-badge {font-weight:650;font-size:.78rem;color:var(--primary-dark);border:1px solid var(--line);border-radius:5px;padding:3px 8px}
+.core-compose {align-items:stretch;margin:6px 0}
+.core-compose input {flex:1 1 16rem;min-width:0}
+.core-compose .button,.core-examples button,.core-options .button,.core-steps .button,.core-follow .button {min-height:44px}
+.core-examples {gap:4px 12px;margin-top:12px}
+.core-examples>span {font-size:.8rem;color:var(--muted);font-weight:650}
+.core-examples button {padding:2px;border:0;background:transparent;color:var(--primary-dark);font-weight:650;text-align:start;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.core-plan {margin-top:12px;border-top:1px solid var(--line);padding-top:18px}
+.core-plan summary,.core-input-card>summary {cursor:pointer;color:var(--primary-dark)}
+.core-plan summary {padding-block:8px;min-height:44px}
+.core-steps {padding:0;margin:10px 0;list-style:none;counter-reset:core-step}
+.core-steps li {display:grid;grid-template-columns:1.9rem minmax(0,1fr) auto;gap:12px;align-items:start;border-top:1px solid var(--line);padding:14px 0;counter-increment:core-step}
+.core-steps li:before {content:counter(core-step,decimal-leading-zero);color:var(--primary-dark);font:700 .85rem/1.8 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.core-steps p,.core-follow p {margin:2px 0 0;color:var(--muted);font-size:.87rem;overflow-wrap:anywhere}
+.core-options {margin-bottom:10px;gap:6px}
+.core-feedback:not(:empty) {margin-top:12px}
+.core-inputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px;margin:0 0 16px}
+.core-input-card {padding:0 14px;min-width:0}
+.core-input-card[open] {grid-column:1 / -1}
+.core-input-card>summary {padding:13px 0;min-height:44px;font-weight:730}
+.core-input-card>summary small {font-size:.82rem;font-weight:500;margin-left:10px;color:var(--muted)}
+.core-input-card section {min-width:0;overflow-wrap:anywhere}
+.core-input-card section:empty::before {content:'此工具尚未就绪；可使用其他本机工具。';display:block;color:var(--muted);padding:0 0 12px}
+.core-input-card :is(textarea,select,input,pre,canvas,img,video,audio){max-width:100%}
+.core-input-card :is(textarea,pre){white-space:pre-wrap;overflow-wrap:anywhere}
+.core-input-card textarea {width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:8px}
+.core-input-card .cv-preview {display:block;max-width:100%;height:auto}
+.core-input-card .cv-toolbar,.core-input-card .cv-review>.cv-toolbar {display:flex;gap:8px;flex-wrap:wrap}
+.core-input-card .cv-label {display:block;font-weight:650;margin:8px 0}
+.core-input-card .cv-panel-content {padding:4px 0 14px}
+.core-input-card [hidden] {display:none !important}
+.core-follow {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 6px;border-inline-start:3px solid var(--primary);background:var(--tint);padding:10px 12px}
+.core-follow>div:first-child {flex:1 1 16rem;min-width:0}
+.core-follow-actions {gap:6px}
+@media (max-width:600px){
+  .core-inputs {grid-template-columns:minmax(0,1fr)}
+  .core-input-card[open] {grid-column:auto}
+  .core-input-card>summary small {display:block;margin-left:1rem}
+  .core-steps li {grid-template-columns:1.4rem minmax(0,1fr);gap:6px 10px}
+  .core-steps button {grid-column:2;justify-self:start}
+  .core-compose .button {flex-grow:1}
+}
+.core-inputs > .core-follow {grid-column:1/-1}
+.core-input-card section button {font:inherit;font-weight:650;border:1px solid var(--line);border-radius:7px;padding:6px 10px;min-height:44px;background:var(--tint);color:var(--primary-dark);cursor:pointer}
+.core-input-card section button:disabled {background:var(--paper);color:var(--muted);cursor:not-allowed}
+.core-input-card :is(.cv-review,.cv-result,#voice-review,#voice-pending) {margin-block:12px;padding:12px;border:1px solid var(--line);border-radius:7px;background:var(--tint)}
+.core-input-card :is(label,pre) {font-size:.9rem}
+#core-voice>button:last-child {margin-bottom:12px}
+#core-vision .cv-viewport {overflow:auto;max-width:100%;max-height:65vh}
+#core-vision .cv-preview[data-zoom="true"] {max-width:none}
+
+.core-goal-handoff {flex-basis:100%;padding-top:8px;border-top:1px solid var(--line)}
+.core-goal-handoff button {margin-top:6px}
+.core-goal-handoff p {white-space:pre-wrap}
+
+.model-settings{margin:0 0 16px;scroll-margin-top:5rem;min-width:0}
+.model-settings>summary{cursor:pointer;line-height:1.6;min-height:44px;align-content:center}
+.model-settings>summary span{margin-inline-start:.65em;color:var(--muted);font-size:.88rem}
+.model-settings .ms-body{max-width:51rem}
+.ms-fields{display:grid;gap:.65rem;max-width:43rem;margin:1rem 0}
+.ms-fields label{font-weight:650}
+.ms-fields input{display:block;margin-top:4px;box-sizing:border-box;width:100%;min-height:44px;padding:.45rem .65rem;border:1px solid var(--line);border-radius:7px;color:var(--ink);background:var(--paper);font:inherit}
+.ms-fields small{color:var(--muted);font-weight:normal}
+.ms-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ms-preview,.ms-current{border-inline-start:3px solid var(--primary);background:var(--tint);padding:.65rem 1rem}
+.ms-preview{margin-top:12px}
+.ms-preview dt{font-size:.85em;color:var(--muted)}
+.ms-preview dd{margin-inline-start:0;overflow-wrap:anywhere;margin-bottom:.5rem}
+.model-settings [hidden]{display:none!important}
+#ms-note:empty{display:none}
+@media(max-width:520px){.model-settings>summary span{display:block;margin-inline-start:1em}.ms-actions .button{min-height:44px}}
+
+#core-vision .cv-preview[data-mask-picking="true"]{cursor:crosshair;}
+
+/* Explicit, local-only daily checklist. Long pasted items remain readable. */
+#core-checklist {scroll-margin:1rem}
+#dc-input,#dc-edit-input {width:100%;font:inherit;line-height:1.45;color:var(--ink);background:var(--paper);border:1px solid var(--muted);border-radius:.55rem;padding:.6rem .75rem}
+#dc-input {min-height:5rem;resize:vertical}
+#dc-items li,#dc-add-rows li,#dc-export-preview {overflow-wrap:anywhere;white-space:pre-wrap}
+#dc-items li label {display:inline-flex;align-items:flex-start;gap:.6rem;max-width:100%;overflow-wrap:anywhere}
+#dc-items input[type=checkbox] {flex:none;margin-top:.3em}
+#dc-items li {margin-block:.6rem}
+#core-checklist button {min-height:44px}
+
+#ms-protocol{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.45rem;padding:.45rem}
+#ms-chat-destination,#ms-audio-destination,#ms-protocol-preview{overflow-wrap:anywhere}
+
+/* Review blocks contain literal user-selected prose, not source code. Keep even
+   CJK-only or very long lines legible under the workstation's default font map. */
+#core-document :is(#cd-excerpt,#cd-clips-exact,#cd-clip-list pre) {
+  font:inherit;line-height:1.5;min-height:1.5em;min-width:0;max-height:18rem;
+  overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;
+  margin:.35rem 0 .6rem;padding:.35rem .5rem;
+}

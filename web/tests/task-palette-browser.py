@@ -38,7 +38,7 @@ with sync_playwright() as playwright:
     expect(dlg).to_be_visible()
     expect(query).to_be_focused()
     assert page.evaluate('document.querySelector("#task-palette").scrollWidth <= innerWidth')
-    expect(dlg.get_by_role('option')).to_have_count(6)
+    expect(dlg.get_by_role('option')).to_have_count(12)
     page.keyboard.press('Tab')
     assert modal.evaluate("e=>e.contains(document.activeElement)")
     query.focus()

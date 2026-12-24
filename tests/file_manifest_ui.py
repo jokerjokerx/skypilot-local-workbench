@@ -29,7 +29,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     def local(route):
         req=route.request
         if not req.url.startswith(base): external.append(req.url);route.abort();return
-        network.append((req.method,req.url[len(base):]))
+        # Exempt only the bodyless-of-user-data capability lookup; keep every other request.
+        if not (req.method=="POST" and req.url==base+"api/ai/status" and req.post_data_json=={}):
+            network.append((req.method,req.url[len(base):]))
         route.continue_()
     page.route('**/*',local);page.on('download',lambda dl:events.append(dl.suggested_filename));page.on('pageerror',lambda e:errors.append(str(e)))
     page.add_init_script("""window.inputReads=0; window.clipCalls=0;

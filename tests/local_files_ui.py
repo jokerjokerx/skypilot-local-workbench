@@ -49,7 +49,10 @@ with TemporaryDirectory(prefix="synthetic-skypilot-files-") as tmp, sync_playwri
 
     def route_handler(route):
         if route.request.url.startswith(base+"/"):
-            requests.append((route.request.method, route.request.url.removeprefix(base)))
+            # Keep strict no-file-network assertions; only readiness is allowed on startup.
+            req=route.request
+            if not (req.method=="POST" and req.url==base+"/api/ai/status" and req.post_data_json=={}):
+                requests.append((req.method,req.url.removeprefix(base)))
             route.continue_()
         else:
             blocked.append(route.request.url)

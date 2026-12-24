@@ -196,6 +196,47 @@ const RULES = Object.freeze({
   compare: '按完整内容和出现次数比较，忽略顺序；区分大小写和空格。空白及转义字符用引号表示。'
 });
 
+// The source panel never contacts a provider. The receiver accepts the
+// cancelable event by calling preventDefault() after staging text locally.
+function mountAiDraftHandoff(host, source, status) {
+  const doc = host.ownerDocument;
+  if (!doc.getElementById?.('ai-assistant')) return;
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.id = 'local-text-ai-draft';
+  button.className = 'button button-secondary';
+  button.textContent = '送入 AI 草稿（不发送）';
+  const note = doc.createElement('p');
+  note.id = 'local-text-ai-draft-note';
+  note.className = 'subtle';
+  note.textContent = '只带入原文 A 的选区；没有选区时带入整个 A。最多 8,000 个 UTF-16 单元。不会带入对照 B 或处理结果；你可以在 AI 面板检查后再发送。';
+  button.setAttribute('aria-describedby', note.id);
+  source.after(note, button);
+  button.addEventListener('click', event => {
+    if (!event.isTrusted || !host.open || !source.getClientRects().length) return;
+    const start = source.selectionStart, end = source.selectionEnd;
+    const text = start < end ? source.value.slice(start, end) : source.value;
+    if (!text.trim()) {
+      status.textContent = '原文 A 或其选区为空；未带入 AI 草稿。';
+      return;
+    }
+    if (text.length > 8_000) {
+      status.textContent = '超过 8,000 个 UTF-16 单元，未带入或截断。请在原文 A 中选中较短的一段再试。';
+      return;
+    }
+    if (/[\uD800-\uDFFF]/u.test(text)) {
+      status.textContent = '内容含不完整的字符；请在原文 A 中重新选择完整文本。未带入 AI 草稿。';
+      return;
+    }
+    // No paths, file handles, B, output, or persistent copy leaves this panel.
+    const imported = !doc.dispatchEvent(new doc.defaultView.CustomEvent('skypilot:ai-draft',
+      {cancelable:true, detail:{text}}));
+    status.textContent = imported
+      ? '已带入本页 AI 草稿，尚未发送。'
+      : '没有带入，未覆盖已有材料。请检查 AI 面板。';
+  });
+}
+
 export function mountLocalText(host, clipboard = globalThis.navigator?.clipboard) {
   if (!host) return;
   const doc = host.ownerDocument;
@@ -205,6 +246,7 @@ export function mountLocalText(host, clipboard = globalThis.navigator?.clipboard
   const status = find('status'), rule = find('rule');
   const offer = find('export'), review = find('export-review'), confirm = find('export-confirm');
   const exportStatus = find('export-status');
+  mountAiDraftHandoff(host, a, status);
   const dismiss = () => {
     review.hidden = true;
     offer.ariaExpanded = 'false';

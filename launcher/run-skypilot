@@ -3,6 +3,10 @@
 # URLs are accepted from the caller. The browser obeys the user's OS default-app settings.
 set -u
 umask 077
+# Explicit opt-in only. Keep credentials out of helper, opener and env(1) argv.
+set +x +a
+export -n SKYPILOT_AI_PROTOCOL SKYPILOT_AI_MODE SKYPILOT_AI_API_KEY SKYPILOT_AI_BASE_URL SKYPILOT_AI_MODEL SKYPILOT_AI_AUDIO_MODEL
+
 
 die(){ printf 'SkyPilot: %s\n' "$*" >&2; exit 1; }
 usage(){ printf 'Usage: %s [--no-open | --open | --desktop | --open-task {files,text,window,inventory,compare}]\n' "${0##*/}"; }
@@ -89,8 +93,29 @@ exec {reader}<"$tmp/ready" || die 'Cannot open startup pipe reader.'
             [[ -n $val && ${#val} -le 1024 && ! $val =~ [[:cntrl:]] ]] && desktop+=("$key=$val")
         done
     fi
+    ai_cmd=()
+    # Validate the enum values separately (a colon in a caller's mode is not a separator).
+    remote_ok=0
+    case ${SKYPILOT_AI_PROTOCOL-chat-completions} in chat-completions|responses) remote_ok=1 ;; esac
+    case "${SKYPILOT_AI_MODE:-}" in
+        mock) ai_cmd=(SKYPILOT_AI_MODE=mock) ;;
+        remote)
+            if [[ $remote_ok == 1 ]]; then
+                # Transfer the explicitly selected settings through an anonymous pipe, never via argv/disk.
+                exec 3< <(builtin printf '%s\0' "${SKYPILOT_AI_BASE_URL:-}" "${SKYPILOT_AI_MODEL:-}" "${SKYPILOT_AI_AUDIO_MODEL:-}" "${SKYPILOT_AI_PROTOCOL-chat-completions}" "${SKYPILOT_AI_API_KEY:-}")
+                ai_cmd=(/bin/bash -p -c 'set -eu
+                    for k in SKYPILOT_AI_BASE_URL SKYPILOT_AI_MODEL SKYPILOT_AI_AUDIO_MODEL SKYPILOT_AI_PROTOCOL SKYPILOT_AI_API_KEY; do
+                        IFS= read -r -d "" val <&3 || exit 3
+                        export "$k=$val"
+                    done
+                    exec 3<&-
+                    export SKYPILOT_AI_MODE=remote
+                    exec "$@"' skypilot-provider)
+            fi
+        ;;
+    esac
     exec /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LANG="${LANG:-C.UTF-8}" TMPDIR="$tmp" \
-        DOTNET_EnableDiagnostics=0 DOTNET_CLI_TELEMETRY_OPTOUT=1 "${desktop[@]}" "$app" < /dev/null > "$tmp/ready"
+        DOTNET_EnableDiagnostics=0 DOTNET_CLI_TELEMETRY_OPTOUT=1 "${desktop[@]}" "${ai_cmd[@]}" "$app" < /dev/null > "$tmp/ready"
 ) &
 child=$!
 
@@ -98,16 +123,25 @@ child=$!
 # scheme-relative links, fragments, query strings, newlines or shell interpolation.
 deadline=$((SECONDS+10))
 ready=
+pending=
 while (( SECONDS < deadline )); do
     line=
-    if IFS= read -r -t .20 -n 128 line <&"$reader"; then
-        ready=$line
+    # A FIFO timeout may return already-consumed bytes. Keep a bounded prefix
+    # until a newline arrives; never act on a valid-looking partial response.
+    if IFS= read -r -t .20 -n "$((128-${#pending}))" line <&"$reader"; then
+        pending+=$line
+        (( ${#pending} < 128 )) || die 'Oversized readiness response; no browser was opened.'
+        ready=$pending
         break
     fi
-    [[ -z $line ]] || die 'Incomplete readiness response; no browser was opened.'
+    pending+=$line
+    (( ${#pending} < 128 )) || die 'Oversized readiness response; no browser was opened.'
     kill -0 "$child" 2>/dev/null || die 'The local app exited before becoming ready.'
 done
-[[ -n $ready ]] || die 'The local app did not become ready within ten seconds.'
+if [[ -z $ready ]]; then
+    [[ -z $pending ]] || die 'Incomplete readiness response; no browser was opened.'
+    die 'The local app did not become ready within ten seconds.'
+fi
 pattern='^SKYPILOT_READY (http://127\.0\.0\.1:([123456789][0123456789]{3,4})/)$'
 [[ $ready =~ $pattern ]] || die 'Invalid readiness response; no browser was opened.'
 url=${BASH_REMATCH[1]}

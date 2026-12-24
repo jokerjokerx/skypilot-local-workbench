@@ -21,7 +21,11 @@ with TemporaryDirectory(prefix='sky-photo-only-fixtures-') as t, sync_playwright
     page=browser.new_page(viewport={'width':430,'height':820},locale='zh-CN');calls=[];blocked=[];errors=[]
     def visit(r):
         if not r.request.url.startswith(base+'/'):blocked.append(r.request.url);r.abort();return
-        calls.append((r.request.method,r.request.url[len(base):]));r.continue_()
+        # Allow precisely the local empty JSON readiness lookup, not any other POST.
+        req=r.request
+        if not (req.method=="POST" and req.url==base+"/api/ai/status" and req.post_data_json=={}):
+            calls.append((req.method,req.url[len(base):]))
+        r.continue_()
     page.route('**/*',visit);page.on('pageerror',lambda e:errors.append(str(e)))
     page.add_init_script("""window.imageReads=[];for(const key of ['readAsArrayBuffer','readAsDataURL']){
        const original=FileReader.prototype[key];FileReader.prototype[key]=function(b){window.imageReads.push([key,b.size]);return original.apply(this,arguments);};

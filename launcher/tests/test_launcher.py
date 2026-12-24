@@ -26,6 +26,13 @@ if cfg.get("SKY_TEST_PARTIAL"):
     print("SKYPILOT_READY http://127.0.",end="",flush=True)
     time.sleep(15)
     sys.exit(0)
+if cfg.get("SKY_TEST_CHUNKS"):
+    for part in cfg["SKY_TEST_CHUNKS"].split("|"):
+        print(part,end="",flush=True)
+        time.sleep(.32)
+    print("",flush=True)
+    time.sleep(.3)
+    sys.exit(0)
 time.sleep(float(cfg.get("SKY_TEST_DELAY","0")))
 print(cfg.get("SKY_TEST_LINE","SKYPILOT_READY http://127.0.0.1:43127/"),flush=True)
 if cfg.get("SKY_TEST_AFTER"):
@@ -242,6 +249,18 @@ sys.exit(int(cfg.get("SKY_TEST_OPEN_EXIT","0")))
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(result.stdout,URL+"\n")
         self.assertIn("could not open",result.stderr)
+
+    def test_complete_ready_line_split_across_multiple_reads(self):
+        result=self.run_one(SKY_TEST_CHUNKS="SKYPILOT_|READY http://|127.0.0.1:43127/")
+        self.assertEqual((result.returncode,result.stdout),(0,URL+"\n"),result.stderr)
+
+    def test_partial_valid_prefix_followed_by_invalid_data_or_excess_never_opens(self):
+        self.fake_opener()
+        for chunks in ("SKYPILOT_READY http://|127.0.0.1:43127/|not-the-end", "SKYPILOT_READY|"+"x"*200):
+            with self.subTest(chunks=chunks):
+                result=self.run_one(("--open",),DISPLAY=":197",SKY_TEST_CHUNKS=chunks)
+                self.assertEqual((result.returncode,result.stdout),(1,""))
+                self.assertFalse(self.opener_trace.exists())
 
     def test_app_startup_failure_partial_and_exit_status(self):
         result=self.run_one(SKY_TEST_EXIT_BEFORE="yes")

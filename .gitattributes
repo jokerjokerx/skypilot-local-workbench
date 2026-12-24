@@ -1,0 +1,2 @@
+# Keep archived bytes stable across Windows/Linux checkouts.
+* -text

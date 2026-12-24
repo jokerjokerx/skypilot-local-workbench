@@ -13,7 +13,7 @@
   --warn-bg: #fff4e8;
   --danger: #992d36;
   --r: 16px;
-  font-family: system-ui, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-family: "Noto Sans CJK SC", "Microsoft YaHei UI", "PingFang SC", "DejaVu Sans", system-ui, sans-serif;
   background: var(--bg);
   color: var(--ink);
 }

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors><DefineConstants>$(DefineConstants);SKYPILOT_OCR_SELFTEST</DefineConstants></PropertyGroup>
+  <ItemGroup><Compile Include="../../app/AiMedia.cs" Link="AiMedia.cs"/><Compile Include="../../app/ResponsesWire.cs" Link="ResponsesWire.cs" />
+    <Compile Include="../../app/AiAssistant.cs" Link="AiAssistant.cs"/><Compile Include="../../app/LocalOcr.cs" Link="LocalOcr.cs"/>
+  <None Include="../../examples/assistant-demo/cover-handoff.png" Link="cover-handoff.png" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+</Project>

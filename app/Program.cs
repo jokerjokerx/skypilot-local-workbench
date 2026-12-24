@@ -12,7 +12,7 @@ using SkyPilot.Daily.Desktop;
 const int JsonLimit=8192;
 const string Xlsx="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 if(args is ["--help"]){
-    Console.WriteLine("SkyPilot Linux Desk · 使用随附启动脚本，或直接启动本程序以显示本机地址。不会连接外网。");
+    Console.WriteLine("SkyPilot Linux Desk · 使用随附启动脚本，或直接启动本程序以显示本机地址。默认离线；显式配置远程 AI 后，仅在确认后提交指定文字、单张图片或一段短录音。");
     return 0;
 }
 if(args.Length!=0){Console.Error.WriteLine("不支持此参数。可用 --help。");return 2;}
@@ -33,8 +33,12 @@ try{
     files["/desktop-nav.mjs"]=(File.ReadAllBytes(Path.Combine(htmlRoot,"desktop-nav.mjs")),"text/javascript; charset=utf-8");
     files["/local-text.mjs"]=(File.ReadAllBytes(Path.Combine(htmlRoot,"local-text.mjs")),"text/javascript; charset=utf-8");
     files["/local-text.css"]=(File.ReadAllBytes(Path.Combine(htmlRoot,"local-text.css")),"text/css; charset=utf-8");
+    files["/ai-assistant.mjs"]=(File.ReadAllBytes(Path.Combine(htmlRoot,"ai-assistant.mjs")),"text/javascript; charset=utf-8");
+    files["/ai-assistant.css"]=(File.ReadAllBytes(Path.Combine(htmlRoot,"ai-assistant.css")),"text/css; charset=utf-8");
     files["/task-palette.mjs"]=(File.ReadAllBytes(Path.Combine(htmlRoot,"task-palette.mjs")),"text/javascript; charset=utf-8");
     files["/task-palette.css"]=(File.ReadAllBytes(Path.Combine(htmlRoot,"task-palette.css")),"text/css; charset=utf-8");
+    foreach(var name in new[]{"core-hub.css","local-file-label.mjs","core-checklist.mjs","core-checklist-state.mjs","quote-locator.mjs","vision-mask.mjs","core-document.mjs","core-vision.mjs","core-voice.mjs","core-guided.mjs","provider-route.mjs","core-settings.mjs","core-speak.mjs","core-native-draft.mjs"})
+        files["/"+name]=(File.ReadAllBytes(Path.Combine(htmlRoot,name)),name.EndsWith(".css",StringComparison.Ordinal)?"text/css; charset=utf-8":"text/javascript; charset=utf-8");
     if(files.Values.Any(x=>x.Value.Length is <1 or >1_000_000))throw new InvalidDataException();
 }catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException){
     Console.Error.WriteLine("启动失败：缺少随包网页文件，请完整解压。");return 2;
@@ -45,9 +49,13 @@ var text=Encoding.UTF8.GetString(files["/"].Value);
 if(!text.Contains("__SKYPILOT_SESSION__",StringComparison.Ordinal)){Console.Error.WriteLine("启动失败：本机页面未包含会话边界。");return 2;}
 files["/"]=(Encoding.UTF8.GetBytes(text.Replace("__SKYPILOT_SESSION__",session,StringComparison.Ordinal)),files["/"].Mime);
 
+using var ai=new AiProviderSession(AiAssistant.FromEnvironment());
 using var state=new DailyState();
 using var comparison=new CompareSessions();
 using var browser=new BrowserSessions();
+using var nativeDraft=new NativeDraftHandoff();
+using var localOcr=new LocalOcr();
+using var localDocx=new LocalDocx();
 var browserSync=new object();
 var office=new InventoryWorkbook(state.Root);
 using var onlyOne=new SemaphoreSlim(1,1);
@@ -67,7 +75,7 @@ builder.WebHost.ConfigureKestrel(o=>{
     o.Limits.MaxConcurrentConnections=24;
 });
 var app=builder.Build();
-app.Lifetime.ApplicationStopping.Register(()=>{lock(browserSync){state.Stop();browser.Stop();comparison.Stop();}});
+app.Lifetime.ApplicationStopping.Register(()=>{lock(browserSync){state.Stop();browser.Stop();comparison.Stop();ai.Stop();nativeDraft.Stop();localOcr.Stop();localDocx.Stop();}});
 
 IResult Error(string message,int code=400)=>Results.Json(new{ok=false,error=message},statusCode:code);
 string Authority(HttpContext c)=>"127.0.0.1:"+c.Connection.LocalPort.ToString(CultureInfo.InvariantCulture);
@@ -79,8 +87,8 @@ app.Use(async (c,next)=>{
     c.Response.Headers["X-Content-Type-Options"]="nosniff";
     c.Response.Headers["X-Frame-Options"]="DENY";
     c.Response.Headers["Referrer-Policy"]="no-referrer";
-    c.Response.Headers["Permissions-Policy"]="camera=(), microphone=(), geolocation=(), display-capture=(self)";
-    c.Response.Headers["Content-Security-Policy"]="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
+    c.Response.Headers["Permissions-Policy"]=c.Request.Path=="/"?"camera=(), microphone=(self), geolocation=(), display-capture=(self), on-device-speech-recognition=(self)":"camera=(), microphone=(), geolocation=(), display-capture=(), on-device-speech-recognition=()";
+    c.Response.Headers["Content-Security-Policy"]="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
     if(!IPAddress.Loopback.Equals(c.Connection.RemoteIpAddress)
        ||c.Request.Host.Value!=Authority(c)){
         await Error("只接受本机回环地址。",403).ExecuteAsync(c);return;
@@ -95,7 +103,7 @@ app.Use(async (c,next)=>{
     }
     try{await next();}
     catch(BadHttpRequestException e) when(!c.Response.HasStarted){await Error("请求过大或格式不受支持。",e.StatusCode).ExecuteAsync(c);}
-    catch(Exception) when(!c.Response.HasStarted){await Error("本机服务无法完成这一步，未向外部发送数据。",500).ExecuteAsync(c);}
+    catch(Exception) when(!c.Response.HasStarted){await Error("本机服务无法完成这一步。",500).ExecuteAsync(c);}
 });
 foreach(var path in files.Keys)
 {
@@ -104,16 +112,17 @@ foreach(var path in files.Keys)
 }
 SkyPilot.Daily.Guide.QuickStart.Install(app);
 void Post(string route,Func<HttpContext,Task<IResult>> handler)=>app.MapPost(route,(Delegate)handler);
-async Task<Dictionary<string,JsonElement>?> ReadFields(HttpContext c,CancellationToken token,params string[] allowed)
+Task<Dictionary<string,JsonElement>?> ReadFields(HttpContext c,CancellationToken token,params string[] allowed) => ReadFieldsBounded(c,token,JsonLimit,allowed);
+async Task<Dictionary<string,JsonElement>?> ReadFieldsBounded(HttpContext c,CancellationToken token,int limit,params string[] allowed)
 {
     if(!(c.Request.ContentType??"").Split(';',2)[0].Equals("application/json",StringComparison.OrdinalIgnoreCase))return null;
-    if(c.Request.ContentLength>JsonLimit)return null;
+    if(c.Request.ContentLength>limit)return null;
     using var m=new MemoryStream();
     byte[] bytes=new byte[1024];
     while(true){
         int n=await c.Request.Body.ReadAsync(bytes,token);
         if(n==0)break;
-        if(m.Length+n>JsonLimit)return null;
+        if(m.Length+n>limit)return null;
         m.Write(bytes,0,n);
     }
     try{
@@ -133,6 +142,110 @@ string? Field(Dictionary<string,JsonElement>? data,string key,int max=180)
     return v;
 }
 CompareRoutes.Install(app,comparison,ReadFields,Field,Error);
+// Parse a single canonical decimal; a malformed or repeated header is NOT a legacy request.
+long? AiRevision(HttpContext c)
+{
+    if(!c.Request.Headers.TryGetValue("X-SkyPilot-AI-Revision",out var raw))return null;
+    if(raw.Count==1 && long.TryParse(raw[0],NumberStyles.None,CultureInfo.InvariantCulture,out long n) &&
+       n>0 && n.ToString(CultureInfo.InvariantCulture)==raw[0])return n;
+    return -1;
+}
+Post("/api/ai/status",async c=>{
+    if ((await ReadFields(c,c.RequestAborted))?.Count!=0) return Error("状态请求只接受空 JSON 对象。");
+    return Results.Json(ai.Status());
+});
+Post("/api/ai/configure",async c=>{
+    try {
+        var f=await ReadFieldsBounded(c,c.RequestAborted,24*1024,"baseUrl","model","audioModel","key","protocol");
+        if(f is null || !f.ContainsKey("baseUrl")||!f.ContainsKey("model")||!f.ContainsKey("audioModel")||!f.ContainsKey("key")||
+            f.Values.Any(x=>x.ValueKind!=JsonValueKind.String))return Error("配置需要 baseUrl、model、audioModel、key 四个字符串；可选 protocol。");
+        var protocol=f.TryGetValue("protocol",out var selected)?selected.GetString()!:AiAssistant.ChatProtocol;
+        return Results.Json(ai.Configure(AiRevision(c),f["baseUrl"].GetString()!,f["model"].GetString()!,f["audioModel"].GetString()!,f["key"].GetString()!,protocol:protocol));
+    } catch(AiAssistant.Problem e){return Error(e.Message,e.Status);}
+      catch(InvalidOperationException){return Error("配置字段编码无效。");}
+});
+Post("/api/ai/disconnect",async c=>{
+    try {
+        if((await ReadFields(c,c.RequestAborted))?.Count!=0)return Error("断开连接只接受空 JSON 对象。");
+        return Results.Json(ai.Disconnect(AiRevision(c)));
+    } catch(AiAssistant.Problem e){return Error(e.Message,e.Status);}
+});
+Post("/api/ai/suggest",async c=>{
+    try {
+        using var operation=ai.Begin(AiRevision(c),c.RequestAborted);
+        var f=await ReadFieldsBounded(c,operation.Token,AiAssistant.JsonLimit,"task","text");
+        if (f?.Count!=2 || f["task"].ValueKind!=JsonValueKind.String || f["text"].ValueKind!=JsonValueKind.String)
+            return Error("AI 请求仅接受 task、text 两个字符串。");
+        string task=f["task"].GetString()!, source=f["text"].GetString()!;
+        var suggestion=await operation.Adapter.SuggestAsync(task,source,operation.Token);
+        operation.Token.ThrowIfCancellationRequested();
+        return Results.Json(new{ok=true,suggestion=new{kind=suggestion.Kind,text=suggestion.Text},provider=operation.Adapter.Provider});
+    } catch (AiAssistant.Problem problem) { return Error(problem.Message,problem.Status); }
+      catch (InvalidOperationException) { return Error("AI 请求文本编码无效。"); }
+      catch (OperationCanceledException) { return Error("AI 请求已取消或超时，没有可用草稿。",408); }
+});
+async Task<IResult> MediaDraft(HttpContext c,bool vision)
+{
+    try {
+        using var op=ai.Begin(AiRevision(c),c.RequestAborted);
+        if(c.Request.ContentLength>AiMedia.JsonLimit) return Error("提交过大。素材上限为 1 MiB。",413);
+        string[] names=vision?["mime","base64","task"]:["mime","base64"];
+        var fields=await ReadFieldsBounded(c,op.Token,AiMedia.JsonLimit,names);
+        if(fields?.Count!=names.Length || fields.Values.Any(f=>f.ValueKind!=JsonValueKind.String))
+            return Error("请提交单个预览过的素材及所需字段。");
+        var mime=fields["mime"].GetString()!; var data=fields["base64"].GetString()!;
+        if(vision){
+            var suggestion=await op.Adapter.VisionAsync(fields["task"].GetString()!,mime,data,op.Token);
+            op.Token.ThrowIfCancellationRequested();
+            return Results.Json(new{ok=true,suggestion=new{kind=suggestion.Kind,text=suggestion.Text},provider=op.Adapter.Provider});
+        }
+        string text=await op.Adapter.TranscribeAsync(mime,data,op.Token);
+        op.Token.ThrowIfCancellationRequested();
+        return Results.Json(new{ok=true,text,provider=op.Adapter.Provider});
+    } catch(AiAssistant.Problem e){return Error(e.Message,e.Status);}
+      catch(InvalidOperationException){return Error("请求内容编码无效。");}
+      catch(OperationCanceledException){return Error("已取消或超时，没有可用结果。",408);}
+}
+Post("/api/pptx/read",async c=>{
+    try{
+        using var operation=localDocx.Begin(c.RequestAborted); // One shared local document slot; global Stop cancels it.
+        string encoded=await LocalDocx.ReadEnvelopeAsync(c.Request.ContentType,c.Request.ContentLength,c.Request.Body,operation.Token);
+        var content=await Task.Run(()=>LocalPptx.Extract(encoded,operation.Token),operation.Token);
+        operation.Token.ThrowIfCancellationRequested();
+        return Results.Json(new{ok=true,text=content.Text,slides=content.Slides,hiddenSlides=content.HiddenSlides,paragraphs=content.Paragraphs,provider="local-pptx",limitations=content.Limitations});
+    }catch(LocalDocx.Problem problem){return Error(problem.Message.Replace("DOCX","PPTX",StringComparison.Ordinal),problem.Status);}
+    catch(OperationCanceledException){return Error("幻灯片正文提取已取消或超时，不返回部分文字。",408);}
+});
+Post("/api/docx/read",async c=>{
+    try{
+        using var operation=localDocx.Begin(c.RequestAborted);
+        string encoded=await LocalDocx.ReadEnvelopeAsync(c.Request.ContentType,c.Request.ContentLength,c.Request.Body,operation.Token);
+        var content=await Task.Run(()=>LocalDocx.Extract(encoded,operation.Token),operation.Token);
+        operation.Token.ThrowIfCancellationRequested();
+        return Results.Json(new{ok=true,text=content.Text,paragraphs=content.Paragraphs,tableRows=content.TableRows,provider="local-docx",limitations=content.Limitations});
+    }catch(LocalDocx.Problem problem){return Error(problem.Message,problem.Status);}
+    catch(OperationCanceledException){return Error("正文提取已取消或超时，不返回部分文字。",408);}
+});
+Post("/api/ocr/status",async c=>{
+    if((await ReadFields(c,c.RequestAborted))?.Count!=0)return Error("本机 OCR 状态请求只接受空 JSON 对象。");
+    return Results.Json(localOcr.Status());
+});
+Post("/api/ocr/read",async c=>{
+    try{
+        using var op=localOcr.Begin(c.RequestAborted);
+        if(c.Request.ContentLength>AiMedia.JsonLimit)return Error("图片上限为 1 MiB。",413);
+        var fields=await ReadFieldsBounded(c,op.Token,AiMedia.JsonLimit,"mime","base64","language");
+        if(fields?.Count!=3||fields.Values.Any(v=>v.ValueKind!=JsonValueKind.String))return Error("只接受此图片的 mime、base64 和 language。");
+        var lang=fields["language"].GetString()!;
+        string value=await localOcr.ReadAsync(fields["mime"].GetString()!,fields["base64"].GetString()!,lang,op.Token);
+        op.Token.ThrowIfCancellationRequested();
+        return Results.Json(new{ok=true,text=value,language=lang,provider="local-ocr"});
+    }catch(AiAssistant.Problem problem){return Error(problem.Message,problem.Status);}
+    catch(OperationCanceledException){return Error("本机 OCR 已取消或超时，没有可用结果。",408);}
+    catch(InvalidOperationException){return Error("本机 OCR 请求字段编码无效。");}
+});
+Post("/api/ai/vision",c=>MediaDraft(c,true));
+Post("/api/ai/transcribe",c=>MediaDraft(c,false));
 Post("/api/desktop/status",async c=>{
     if((await ReadFields(c,c.RequestAborted))?.Count!=0)return Error("状态请求不接受额外参数。");
     return Results.Json(new{ok=true,enabled=DesktopLaunch.Enabled,entries=DesktopLaunch.Inspect()});
@@ -144,6 +257,30 @@ Post("/api/desktop/open",async c=>{
     c.RequestAborted.ThrowIfCancellationRequested();
     var outcome=DesktopLaunch.Open(id);
     return Results.Json(new{ok=true,status=outcome.Status,message=outcome.Message});
+});
+IResult DraftReply(NativeDraftHandoff.Reply reply)=>Results.Json(reply.Body,statusCode:reply.Status);
+Post("/api/desktop/draft/status",async c=>{
+    if((await ReadFields(c,c.RequestAborted))?.Count!=0)return DraftReply(NativeDraftHandoff.Bad("只接受空 JSON 对象。"));
+    return DraftReply(nativeDraft.Status());
+});
+Post("/api/desktop/draft/prepare",async c=>{
+    long epoch=nativeDraft.Epoch;
+    var f=await ReadFieldsBounded(c,c.RequestAborted,64*1024,"text");
+    string? text=null;
+    if(f?.Count==1&&f.TryGetValue("text",out var value)&&value.ValueKind==JsonValueKind.String){
+        try{text=value.GetString();}catch(InvalidOperationException){}
+    }
+    c.RequestAborted.ThrowIfCancellationRequested();
+    return DraftReply(nativeDraft.Prepare(epoch,text));
+});
+foreach(string draftAction in new[]{"commit","cancel"})Post("/api/desktop/draft/"+draftAction,async c=>{
+    var f=await ReadFields(c,c.RequestAborted,"reviewId");
+    string? id;
+    try{id=Field(f,"reviewId",32);}catch(InvalidOperationException){id=null;}
+    if(id==null||id.Length!=32||id.Any(ch=>!(ch is >= '0' and <= '9' or >= 'a' and <= 'f')))
+        return DraftReply(NativeDraftHandoff.Bad("确认编号或请求字段无效。"));
+    c.RequestAborted.ThrowIfCancellationRequested();
+    return DraftReply(draftAction=="commit"?nativeDraft.Commit(id):nativeDraft.Cancel(id));
 });
 string CleanFileName(HttpContext c)
 {
@@ -257,7 +394,7 @@ Post("/api/workbook/export",(HttpContext c)=>Workbook(c,async lease=>{
 Post("/api/stop",async (HttpContext c)=>{
     var f=await ReadFields(c,c.RequestAborted);
     if(f?.Count!=0)return Error("停止操作需使用本机页面。");
-    lock(browserSync){state.Stop();browser.Stop();comparison.Stop();}
+    lock(browserSync){state.Stop();browser.Stop();comparison.Stop();ai.Stop();nativeDraft.Stop();localOcr.Stop();localDocx.Stop();}
     return Results.Json(new{ok=true});
 });
 Post("/api/browser/start",async (HttpContext c)=>{
